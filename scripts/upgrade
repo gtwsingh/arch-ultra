@@ -1,0 +1,351 @@
+#!/usr/bin/env bash
+
+source "$(dirname -- "$0")/utils"
+
+trap 'echo -e "\n\n$(colorize red bold "$ICO_WARN CTRL+C. $UPGRADE_SKIPPED")"' SIGINT
+
+run() {
+    [[ -z "${2:-}" ]] && printExec "$1"
+
+    if [[ "$idleInhibit" = "true" ]] && command -v systemd-inhibit >/dev/null 2>&1; then
+        systemd-inhibit --what=idle:sleep:shutdown --who="Apdatifier Pro" --why="$UPGRADE_PROGRESS" bash -c "$1"
+    else
+        eval "$1"
+    fi
+}
+
+printClose() {
+    tput civis 2>/dev/null || true
+    printMsg "$UPGRADE_ENTER"
+
+    while ! read -t 30 -r; do
+        if command -v noctalia >/dev/null 2>&1; then
+            noctalia msg osd-show package "$UPGRADE_COMPLETE" >/dev/null 2>&1 || true
+        fi
+    done
+
+    tput cnorm 2>/dev/null || true
+}
+
+resolveWrapper() {
+    if [[ "$wrapper" == "auto" || -z "$wrapper" ]]; then
+        for h in paru yay pikaur; do
+            if command -v "$h" >/dev/null 2>&1; then
+                echo "$h"
+                return 0
+            fi
+        done
+        echo ""
+    else
+        echo "$wrapper"
+    fi
+}
+
+resolvedWrapper="$(resolveWrapper)"
+bin="$sudoBin pacman"
+if [[ "$aur" = "true" && -n "$resolvedWrapper" ]]; then
+    bin="$resolvedWrapper"
+fi
+
+critical_packages=(
+    "amd-ucode"
+    "intel-ucode"
+    "cryptsetup"
+    "linux"
+    "linux-hardened"
+    "linux-lts"
+    "linux-zen"
+    "linux-rt"
+    "linux-rt-lts"
+    "linux-firmware*"
+    "linux-cachyos*"
+    "linux-cacule*"
+    "nvidia"
+    "nvidia-dkms"
+    "nvidia-open*"
+    "nvidia-*xx-dkms"
+    "nvidia-*xx"
+    "nvidia-*lts-dkms"
+    "nvidia*-lts"
+    "mkinitcpio*"
+    "booster*"
+    "mesa"
+    "systemd*"
+    "wayland"
+    "hyprland*"
+    "aquamarine*"
+    "noctalia*"
+    "virtualbox-guest-utils"
+    "virtualbox-host-dkms"
+    "virtualbox-host-modules-arch"
+    "egl-wayland"
+    "xf86-video-*"
+    "xorg-server*"
+    "xorg-fonts*"
+    "winesync-dkms"
+)
+
+dnf_critical_packages=(
+    "kernel-core"
+    "systemd"
+)
+
+arch_upgrade() {
+    printMsg "$UPGRADE_FULL_SYSTEM"
+    echo
+
+    [[ "$mirrors" != "false" ]] && "$scriptDir/mirrorlist"
+
+    if [[ -n "$preExec" ]]; then
+        run "$preExec"
+        printf '\n\033[32m'; printf '%.0s:' {1..48}; printf '\033[0m\n\n'
+    fi
+
+    declare -A beforeVersions=()
+    if [[ "$rebootSystem" = "true" ]]; then
+        local installedList
+        installedList=$(pacman -Qq 2>/dev/null || true)
+        for package in "${critical_packages[@]}"; do
+            local matches
+            matches=$(grep -E "^${package//\*/.*}$" <<< "$installedList" || true)
+            for m in $matches; do
+                critical_installed+=("$m")
+            done
+        done
+
+        for pkg in "${critical_installed[@]}"; do
+            beforeVersions[$pkg]=$(pacman -Q "$pkg" 2>/dev/null | awk '{print $2}')
+        done
+    fi
+
+    [[ -f "$configDir/env.sh" ]] && source "$configDir/env.sh"
+
+    local ignorePkgs="${1:-}"
+    run "$bin -Syu $archFlags ${ignorePkgs:+--ignore $ignorePkgs}"
+
+    for pkg in "${critical_installed[@]}"; do
+        local afterVersion
+        afterVersion=$(pacman -Q "$pkg" 2>/dev/null | awk '{print $2}')
+        if [[ "${beforeVersions[$pkg]:-}" != "$afterVersion" ]]; then
+            critical_updated+=("$pkg")
+        fi
+    done
+}
+
+flatpak_upgrade() {
+    printMsg "$UPGRADE_FULL_FLATPAK"
+    echo
+
+    run "flatpak update $flatpakFlags"
+
+    if [[ "$flatpakRemoveUnused" = "true" ]]; then
+        echo
+        run "flatpak uninstall --unused $flatpakFlags"
+    fi
+}
+
+plugins_upgrade() {
+    printMsg "$UPGRADE_FULL_PLUGINS"
+    echo
+
+    local updated=0
+    if [[ -d "$pluginsDir" ]]; then
+        local dir realDir
+        for dir in "$pluginsDir"/*; do
+            [[ -d "$dir" ]] || continue
+            realDir="$(readlink -f "$dir" 2>/dev/null || echo "$dir")"
+            [[ -d "$realDir/.git" ]] || continue
+            local remoteUrl
+            remoteUrl=$(git -C "$realDir" config --get remote.origin.url 2>/dev/null || true)
+            [[ -n "$remoteUrl" ]] || continue
+            printExec "git -C $realDir pull --ff-only"
+            if git -C "$realDir" pull --ff-only; then
+                updated=1
+            fi
+            echo
+        done
+    fi
+
+    if (( updated )) && command -v noctalia >/dev/null 2>&1; then
+        printExec "noctalia msg config-reload"
+        noctalia msg config-reload >/dev/null 2>&1 || true
+    fi
+}
+
+fwupd_upgrade() {
+    printMsg "fwupdmgr"
+    echo
+    run "$sudoBin fwupdmgr update"
+}
+
+dnf_upgrade() {
+    printMsg "$UPGRADE_FULL_SYSTEM"
+    echo
+
+    if [[ -n "$preExec" ]]; then
+        run "$preExec"
+        printf '\n\033[32m'; printf '%.0s:' {1..48}; printf '\033[0m\n\n'
+    fi
+
+    [[ -f "$configDir/env.sh" ]] && source "$configDir/env.sh"
+
+    declare -A beforeVersions=()
+    if [[ "$rebootSystem" = "true" ]]; then
+        for pkg in "${dnf_critical_packages[@]}"; do
+            beforeVersions[$pkg]=$(rpm -q --last --qf '%{VERSION}-%{RELEASE}\n' "$pkg" 2>/dev/null | head -n1)
+        done
+    fi
+
+    local ignorePkgs="${1:-}"
+    run "$sudoBin dnf5 upgrade --refresh ${ignorePkgs:+--exclude=$ignorePkgs}"
+
+    if [[ "$rebootSystem" = "true" ]]; then
+        for pkg in "${dnf_critical_packages[@]}"; do
+            [[ "${beforeVersions[$pkg]:-}" != "$(rpm -q --last --qf '%{VERSION}-%{RELEASE}\n' "$pkg" 2>/dev/null | head -n1)" ]] && critical_updated+=("$pkg")
+        done
+    fi
+}
+
+sys_reboot() {
+    tput civis 2>/dev/null || true
+    printMsg "$UPGRADE_REBOOTING"
+    sleep 2
+    systemctl reboot
+}
+
+finish() {
+    trap ' ' SIGINT
+
+    local endTime runTime
+    endTime=$(date +%s)
+    runTime=$((endTime - startTime))
+    echo; echo
+    printImportant "$UPGRADE_EXECTIME" "$(printf "%02dh:%02dm:%02ds" $((runTime / 3600)) $(((runTime % 3600) / 60)) $((runTime % 60)))"
+
+    if (( ${#critical_updated[@]} > 0 )); then
+        echo
+        printImportant "$UPGRADE_CRITICAL" "${critical_updated[*]}"
+        while true; do
+            printQuestion "$UPGRADE_REBOOT"; read -r answer
+            case "$answer" in
+                [Yy]*) sys_reboot; exit 0 ;;
+                [Nn]*|"") break ;;
+                *) ;;
+            esac
+        done
+    fi
+
+    printClose
+}
+
+fullSystemUpgrade() {
+    startTime=$(date +%s)
+    critical_updated=()
+    critical_installed=()
+
+    if [[ "$arch" = "true" || "$aur" = "true" ]]; then
+        arch_upgrade "${1:-}"
+    fi
+    if [[ "$dnf" = "true" ]]; then
+        dnf_upgrade "${1:-}"
+    fi
+    if [[ "$flatpak" = "true" ]]; then
+        flatpak_upgrade
+    fi
+    if [[ "$plugins" = "true" ]]; then
+        plugins_upgrade
+    fi
+    if [[ "$fwupd" = "true" ]]; then
+        fwupd_upgrade
+    fi
+
+    if [[ -n "$postExec" ]]; then
+        printf '\n\033[32m'; printf '%.0s:' {1..48}; printf '\033[0m\n\n'
+        run "$postExec"
+    fi
+
+    finish
+}
+
+pacman_all_upgrade() {
+    startTime=$(date +%s)
+    critical_updated=()
+    critical_installed=()
+    arch_upgrade "${1:-}"
+
+    if [[ -n "$postExec" ]]; then
+        printf '\n\033[32m'; printf '%.0s:' {1..48}; printf '\033[0m\n\n'
+        run "$postExec"
+    fi
+
+    finish
+}
+
+flatpak_all_upgrade() {
+    startTime=$(date +%s)
+    critical_updated=()
+    flatpak_upgrade
+    finish
+}
+
+plugins_all_upgrade() {
+    startTime=$(date +%s)
+    critical_updated=()
+    plugins_upgrade
+    finish
+}
+
+fwupd_all_upgrade() {
+    startTime=$(date +%s)
+    critical_updated=()
+    fwupd_upgrade
+    finish
+}
+
+dnf_all_upgrade() {
+    startTime=$(date +%s)
+    critical_updated=()
+    dnf_upgrade "${1:-}"
+    finish
+}
+
+mirrors_only() {
+    startTime=$(date +%s)
+    critical_updated=()
+    printMsg "Refresh Mirrors"
+    echo
+    "$scriptDir/mirrorlist" force
+    finish
+}
+
+flatpak_package() {
+    printMsg "$UPGRADE_PACKAGE: $2"
+    echo
+    printExec "flatpak update" "$1 $flatpakFlags"
+    flatpak update "$1" $flatpakFlags
+    printClose
+}
+
+plugin_package() {
+    printMsg "$UPGRADE_PACKAGE: $2"
+    echo
+    printExec "git -C $1 pull --ff-only"
+    if git -C "$1" pull --ff-only && command -v noctalia >/dev/null 2>&1; then
+        printExec "noctalia msg config-reload"
+        noctalia msg config-reload >/dev/null 2>&1 || true
+    fi
+    printClose
+}
+
+case "${1:-}" in
+          "full") shift; fullSystemUpgrade "$@" ;;
+        "pacman") shift; pacman_all_upgrade "$@" ;;
+           "dnf") shift; dnf_all_upgrade "$@" ;;
+       "flatpak") shift; flatpak_all_upgrade ;;
+       "plugins") shift; plugins_all_upgrade ;;
+         "fwupd") shift; fwupd_all_upgrade ;;
+       "mirrors") shift; mirrors_only ;;
+   "flatpak-pkg") shift; flatpak_package "$1" "$2" ;;
+    "plugin-pkg") shift; plugin_package "$1" "$2" ;;
+               *) exit 0 ;;
+esac

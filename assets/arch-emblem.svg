@@ -1,0 +1,30 @@
+<svg version="1.1" viewBox="-12 -12 280 280" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <radialGradient id="archBody" cx="50%" cy="52%" r="58%" fx="50%" fy="34%">
+      <stop offset="0%" stop-color="#007CC4"/>
+      <stop offset="48%" stop-color="#009EE6"/>
+      <stop offset="82%" stop-color="#00CFFF"/>
+      <stop offset="100%" stop-color="#4CF4FF"/>
+    </radialGradient>
+    <linearGradient id="archRim" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#7AF9FF"/>
+      <stop offset="50%" stop-color="#1BE7FF"/>
+      <stop offset="100%" stop-color="#5CF5FF"/>
+    </linearGradient>
+    <filter id="neonGlow" x="-25%" y="-25%" width="150%" height="150%">
+      <feGaussianBlur in="SourceGraphic" stdDeviation="7" result="blurWide"/>
+      <feGaussianBlur in="SourceGraphic" stdDeviation="2.5" result="blurTight"/>
+      <feMerge>
+        <feMergeNode in="blurWide"/>
+        <feMergeNode in="blurTight"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+  <!-- Soft neon cyan glow behind silhouette -->
+  <path d="m127.98 12.07c-10.316 25.309-16.543 41.855-28.031 66.41 7.043 7.4609 15.691 16.156 29.734 25.977-15.098-6.207-25.395-12.445-33.094-18.918-14.703 30.68-37.742 74.391-84.492 158.39 36.746-21.219 65.23-34.293 91.773-39.289-1.1406-4.8945-1.7852-10.195-1.7422-15.734l0.042969-1.1719c0.58203-23.551 12.828-41.645 27.336-40.418 14.508 1.2266 25.781 21.316 25.199 44.867-0.10938 4.4219-0.60938 8.6914-1.4805 12.641 26.258 5.1328 54.438 18.18 90.684 39.105-7.1484-13.156-13.527-25.016-19.621-36.316-9.5938-7.4336-19.605-17.117-40.023-27.594 14.035 3.6406 24.082 7.8516 31.914 12.555-61.941-115.32-66.957-130.66-88.199-180.5z"
+        fill="#00CFFF" fill-rule="evenodd" filter="url(#neonGlow)" opacity="0.65"/>
+  <!-- Crisp Arch body + razor-sharp neon cyan edge -->
+  <path d="m127.98 12.07c-10.316 25.309-16.543 41.855-28.031 66.41 7.043 7.4609 15.691 16.156 29.734 25.977-15.098-6.207-25.395-12.445-33.094-18.918-14.703 30.68-37.742 74.391-84.492 158.39 36.746-21.219 65.23-34.293 91.773-39.289-1.1406-4.8945-1.7852-10.195-1.7422-15.734l0.042969-1.1719c0.58203-23.551 12.828-41.645 27.336-40.418 14.508 1.2266 25.781 21.316 25.199 44.867-0.10938 4.4219-0.60938 8.6914-1.4805 12.641 26.258 5.1328 54.438 18.18 90.684 39.105-7.1484-13.156-13.527-25.016-19.621-36.316-9.5938-7.4336-19.605-17.117-40.023-27.594 14.035 3.6406 24.082 7.8516 31.914 12.555-61.941-115.32-66.957-130.66-88.199-180.5z"
+        fill="url(#archBody)" fill-rule="evenodd" stroke="url(#archRim)" stroke-width="2.4" stroke-linejoin="round" paint-order="fill stroke"/>
+</svg>

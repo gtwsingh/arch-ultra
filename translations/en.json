@@ -1,0 +1,463 @@
+{
+  "audit": {
+    "empty": {
+      "body": "arch-audit found no advisories affecting your installed packages.",
+      "title": "No known advisories"
+    },
+    "error": {
+      "action": "Try again",
+      "banner": "Last audit failed",
+      "title": "Could not check for advisories"
+    },
+    "idle": {
+      "body": "Run the first check to see whether any installed package has a known advisory.",
+      "title": "Not audited yet"
+    },
+    "disabled": {
+      "body": "Enable Arch Audit in Apdatifier Pro settings to track Arch Security Team advisories.",
+      "title": "Arch Audit disabled"
+    },
+    "missing": {
+      "action": "Copy install command",
+      "body": "Arch Audit relies on the official arch-audit package to match Arch Security Team advisories against your installed packages.",
+      "short": "Install arch-audit to run security checks; cached results are still shown.",
+      "title": "arch-audit is not installed"
+    },
+    "notify": {
+      "body": {
+        "one": "1 new security advisory affects {packages}.",
+        "other": "{count} new security advisories affect {packages}."
+      },
+      "some_packages": "your installed packages",
+      "title": "Apdatifier Pro — Security Advisories"
+    },
+    "panel": {
+      "advisory_count": {
+        "one": "1 advisory",
+        "other": "{count} advisories"
+      },
+      "affecting_packages": {
+        "one": "affecting 1 package",
+        "other": "affecting {count} packages"
+      },
+      "checked": "Checked {age}",
+      "checking": "Checking advisories…",
+      "checking_body": "arch-audit is matching Arch Security Team advisories against your installed packages.",
+      "clean": "No known advisories",
+      "filter_empty": "No advisories match these filters.",
+      "fix_only": "With fix",
+      "fix_only_tip": "Show only advisories with a fixed version available.",
+      "ignored": {
+        "one": "1 ignored",
+        "other": "{count} ignored"
+      },
+      "never_checked": "Not checked yet",
+      "recheck": "Check advisories now",
+      "title": "Arch Security Audit",
+      "waiting": "Waiting for audit service..."
+    },
+    "row": {
+      "copy_upgrade": "Copy",
+      "copy_upgrade_tip": "Copy sudo pacman -Syu to the clipboard.",
+      "cves": "CVEs",
+      "fixed": "Fixed in {version}",
+      "no_cves": "none listed",
+      "no_fix": "No fixed version yet",
+      "open": "Advisory",
+      "upgrade_now": "Upgrade"
+    },
+    "service": {
+      "error": {
+        "exit": "arch-audit failed: {detail}",
+        "json": "arch-audit returned invalid JSON.",
+        "launch": "Could not start arch-audit.",
+        "missing": "arch-audit is not installed.",
+        "no_detail": "no details",
+        "timeout": "arch-audit timed out."
+      }
+    },
+    "severity": {
+      "all": "All severities",
+      "critical": "Critical",
+      "high": "High",
+      "low": "Low",
+      "medium": "Medium",
+      "unknown": "Unknown"
+    },
+    "status": {
+      "fixed": "Fixed",
+      "not_affected": "Not affected",
+      "unknown": "Unknown",
+      "vulnerable": "Vulnerable"
+    },
+    "toast": {
+      "copied": "Copied to clipboard"
+    }
+  },
+  "time": {
+    "days_ago": {
+      "one": "{count} day ago",
+      "other": "{count} days ago"
+    },
+    "hours_ago": {
+      "one": "{count} hour ago",
+      "other": "{count} hours ago"
+    },
+    "just_now": "just now",
+    "minutes_ago": {
+      "one": "{count} minute ago",
+      "other": "{count} minutes ago"
+    },
+    "never": "never"
+  },
+  "settings": {
+    "use_arch_emblem": {
+      "label": "Use glowing Arch Linux emblem",
+      "description": "Display the glowing cyan-blue Arch Linux emblem on the bar (disable to use a custom monochrome glyph instead)."
+    },
+    "bar_icon": {
+      "label": "Fallback bar icon glyph",
+      "description": "Tabler glyph displayed on the bar when the glowing Arch Linux emblem is disabled."
+    },
+    "counter_mode": {
+      "label": "Update counter style",
+      "description": "How the pending updates count is displayed on the bar (Arch Audit count stays inside the Audit tab button).",
+      "side": "Side label",
+      "badge": "Pill badge",
+      "disabled": "Hidden (icon only)"
+    },
+    "counter_side_position": {
+      "label": "Counter side position",
+      "description": "Place the side counter to the left or right of the icon.",
+      "left": "Left of icon",
+      "right": "Right of icon"
+    },
+    "hide_icon_policy": {
+      "label": "Minimum count to highlight",
+      "description": "0 always shows full opacity; higher values dim the bar icon until at least this many updates are pending."
+    },
+    "show_updated_badge": {
+      "label": "Show up-to-date checkmark",
+      "description": "Display a checkmark icon when zero updates are pending."
+    },
+    "show_pause_badge": {
+      "label": "Show paused indicator",
+      "description": "Display a pause icon on the bar when automatic checks are paused."
+    },
+    "middle_action": {
+      "label": "Middle-click action",
+      "description": "Action executed when middle-clicking the bar widget."
+    },
+    "right_action": {
+      "label": "Right-click action",
+      "description": "Action executed when right-clicking the bar widget."
+    },
+    "scroll_up_action": {
+      "label": "Scroll-up action",
+      "description": "Action executed when scrolling up over the bar widget."
+    },
+    "scroll_down_action": {
+      "label": "Scroll-down action",
+      "description": "Action executed when scrolling down over the bar widget."
+    },
+    "action": {
+      "none": "None",
+      "upgrade_system": "Full system upgrade",
+      "check_updates": "Check updates",
+      "management": "Open package management TUI",
+      "switch_scheduler": "Pause / Resume auto-check"
+    },
+    "check_mode": {
+      "label": "Check schedule mode",
+      "description": "How often Apdatifier Pro automatically checks for updates and news.",
+      "manual": "Manual only",
+      "interval": "Interval (minutes)",
+      "daily": "Daily at fixed time",
+      "weekly": "Weekly on fixed day & time"
+    },
+    "interval_minutes": {
+      "label": "Check interval (minutes)",
+      "description": "Minutes between automatic checks when in Interval mode."
+    },
+    "daily_hour": {
+      "label": "Daily check hour (0-23)",
+      "description": "Hour of day for Daily check mode."
+    },
+    "daily_minute": {
+      "label": "Daily check minute (0-59)",
+      "description": "Minute of hour for Daily check mode."
+    },
+    "weekly_day": {
+      "label": "Weekly check day",
+      "description": "Day of week for Weekly check mode."
+    },
+    "day": {
+      "sunday": "Sunday",
+      "monday": "Monday",
+      "tuesday": "Tuesday",
+      "wednesday": "Wednesday",
+      "thursday": "Thursday",
+      "friday": "Friday",
+      "saturday": "Saturday"
+    },
+    "weekly_hour": {
+      "label": "Weekly check hour (0-23)",
+      "description": "Hour of day for Weekly check mode."
+    },
+    "weekly_minute": {
+      "label": "Weekly check minute (0-59)",
+      "description": "Minute of hour for Weekly check mode."
+    },
+    "arch": {
+      "label": "Arch / CachyOS Official Repositories",
+      "description": "Check official pacman repositories (including CachyOS repos) using a safe temporary DB copy."
+    },
+    "aur": {
+      "label": "Arch User Repository (AUR)",
+      "description": "Check AUR and -git/devel packages using paru, yay, or pikaur."
+    },
+    "flatpak": {
+      "label": "Flatpak applications",
+      "description": "Synchronize appstream metadata and check installed Flatpak apps for updates."
+    },
+    "plugins": {
+      "label": "Noctalia plugins",
+      "description": "Check installed git-tracked Noctalia plugins for upstream commits."
+    },
+    "fwupd": {
+      "label": "Firmware (fwupdmgr)",
+      "description": "Refresh LVFS metadata and check hardware firmware updates via fwupdmgr."
+    },
+    "dnf": {
+      "label": "DNF packages (dnf5)",
+      "description": "Check dnf5 repositories (for Fedora-based systems)."
+    },
+    "audit_enabled": {
+      "label": "Enable Arch Audit security scanner",
+      "description": "Audit installed Arch packages against Arch Security Team advisories (shown in the panel's Audit tab)."
+    },
+    "audit_check_hours": {
+      "label": "Arch Audit check interval (hours)",
+      "description": "Hours between automatic arch-audit scans (1–168). Also refreshes automatically after system upgrades."
+    },
+    "audit_notify_new": {
+      "label": "Notify on new security advisories",
+      "description": "Send a desktop notification when arch-audit discovers new advisories not present in the previous scan."
+    },
+    "audit_notify_min_severity": {
+      "label": "Audit notification minimum severity",
+      "description": "Only notify for new security advisories at or above this severity level.",
+      "critical": "Critical",
+      "high": "High",
+      "medium": "Medium",
+      "low": "Low"
+    },
+    "audit_ignore_packages": {
+      "label": "Arch Audit ignored packages",
+      "description": "Package names to exclude from Arch Audit advisories (an advisory stays visible if it affects any other package)."
+    },
+    "feeds_enabled": {
+      "label": "Enable RSS / Atom news feeds",
+      "description": "Fetch distribution and project news feeds (requires jq and xmllint)."
+    },
+    "feeds_fetch_count": {
+      "label": "Articles per feed",
+      "description": "Maximum number of latest articles to fetch from each RSS/Atom feed."
+    },
+    "feeds": {
+      "label": "RSS / Atom feed URLs",
+      "description": "List of RSS 2.0 or Atom 1.0 feed URLs to monitor."
+    },
+    "notify_updates": {
+      "label": "Notify on new updates",
+      "description": "Send a desktop notification when new package updates are detected."
+    },
+    "notify_every_bump": {
+      "label": "Notify on every version bump",
+      "description": "Also notify when an already-pending package bumps to a newer version."
+    },
+    "notify_explicit_only": {
+      "label": "Explicitly installed packages only",
+      "description": "Suppress update notifications for packages installed only as dependencies."
+    },
+    "notify_news": {
+      "label": "Notify on news articles",
+      "description": "Send a desktop notification when new unread RSS/Atom news arrives."
+    },
+    "notify_errors": {
+      "label": "Notify on check errors",
+      "description": "Send an error notification if any update source fails."
+    },
+    "notify_persistent": {
+      "label": "Persistent / critical notifications",
+      "description": "Use critical urgency via notify-send so notifications stay visible until dismissed."
+    },
+    "notify_sound": {
+      "label": "Notification sound",
+      "description": "Play a system sound chime when update or news notifications fire."
+    },
+    "check_conn": {
+      "label": "Check internet connectivity first",
+      "description": "Skip automatic checks when no network route is active."
+    },
+    "respect_metered_conn": {
+      "label": "Skip on metered connections",
+      "description": "Pause automatic update checks when NetworkManager reports a metered link."
+    },
+    "terminal": {
+      "label": "Terminal emulator",
+      "description": "Terminal used to run system upgrades and the interactive management TUI.",
+      "auto": "Auto-detect ($TERMINAL, kitty, alacritty, foot, ghostty...)",
+      "kitty": "kitty",
+      "alacritty": "alacritty",
+      "foot": "foot",
+      "ghostty": "ghostty",
+      "wezterm": "wezterm",
+      "konsole": "konsole",
+      "custom": "Custom command..."
+    },
+    "terminal_command": {
+      "label": "Custom terminal command",
+      "description": "Used when Terminal is set to Custom (e.g., 'kitty --class apdatifier-pro -e')."
+    },
+    "wrapper": {
+      "label": "AUR helper",
+      "description": "Pacman wrapper used for AUR checks, upgrades, and management.",
+      "auto": "Auto-detect (paru → yay → pikaur)",
+      "paru": "paru",
+      "yay": "yay",
+      "pikaur": "pikaur"
+    },
+    "arch_flags": {
+      "label": "Extra pacman / AUR flags",
+      "description": "Additional flags appended to -Syu during system upgrades."
+    },
+    "sudo_bin": {
+      "label": "Privilege escalation binary",
+      "description": "Command used for root operations (e.g., sudo, doas, run0)."
+    },
+    "reboot_system": {
+      "label": "Suggest reboot for critical packages",
+      "description": "Prompt to reboot after upgrading kernels, drivers, systemd, or Wayland/Hyprland."
+    },
+    "idle_inhibit": {
+      "label": "Inhibit sleep while upgrading",
+      "description": "Wrap upgrades with systemd-inhibit to prevent sleep/shutdown mid-upgrade."
+    },
+    "tmux_session": {
+      "label": "Run inside tmux session",
+      "description": "Keep Upgrade and Management windows inside a persistent 'ApdatifierPro' tmux session."
+    },
+    "term_font": {
+      "label": "Use Nerd Font icons in terminal",
+      "description": "Render Nerd Font glyphs in upgrade prompts and the Management TUI."
+    },
+    "pre_exec": {
+      "label": "Pre-upgrade command / script",
+      "description": "Command or script path executed before system upgrade begins."
+    },
+    "post_exec": {
+      "label": "Post-upgrade command / script",
+      "description": "Command or script path executed after system upgrade finishes."
+    },
+    "mirrors": {
+      "label": "Mirrorlist refresh before upgrade",
+      "description": "Optionally refresh pacman mirrors before running a system upgrade.",
+      "disabled": "Disabled",
+      "always_ask": "Always ask",
+      "age": "Ask if mirrorlist is older than N days",
+      "force": "Force refresh without asking"
+    },
+    "mirror_backend": {
+      "label": "Mirror ranking backend",
+      "description": "Use CachyOS's native cachyos-rate-mirrors or Apdatifier's built-in Arch mirror ranker.",
+      "cachyos": "cachyos-rate-mirrors (CachyOS + Arch)",
+      "arch": "Apdatifier Arch mirrorlist ranker"
+    },
+    "mirrors_age": {
+      "label": "Mirrorlist age threshold (days)",
+      "description": "Prompt to refresh mirrors when mirrorlist is older than this many days."
+    },
+    "mirror_count": {
+      "label": "Top mirror count",
+      "description": "Number of fastest mirrors to write (Arch ranker; 0 writes all)."
+    },
+    "mirror_progress": {
+      "label": "Show mirror ranking progress",
+      "description": "Display live per-mirror latency while testing mirrors."
+    },
+    "mirror_countries": {
+      "label": "Arch mirror countries",
+      "description": "Comma-separated ISO country codes for Arch mirrorlist generator (e.g., US,CA,DE)."
+    },
+    "flatpak_remove_unused": {
+      "label": "Uninstall unused Flatpak runtimes",
+      "description": "Run 'flatpak uninstall --unused' after Flatpak upgrades."
+    },
+    "flatpak_flags": {
+      "label": "Flatpak upgrade flags",
+      "description": "Extra flags passed to 'flatpak update'.",
+      "normal": "Normal (interactive)",
+      "assumeyes": "Normal, skip questions (--assumeyes)",
+      "noninteractive": "Non-interactive (--noninteractive)",
+      "verbose": "Verbose (--verbose)"
+    },
+    "mng_hide_flatpak": {
+      "label": "Hide Flatpak in Management TUI",
+      "description": "Omit Flatpak/Flathub entries from the terminal package manager menu."
+    },
+    "mng_hide_headers": {
+      "label": "Hide Management TUI headers",
+      "description": "Hide section headers in the Management TUI."
+    },
+    "mng_hide_help": {
+      "label": "Hide Management TUI help footer",
+      "description": "Hide the bottom keybinding hint bar in the Management TUI."
+    },
+    "mng_hide_nums": {
+      "label": "Hide Management TUI menu numbers",
+      "description": "Hide 1-9 shortcut numbers next to menu items."
+    },
+    "fzf_options": {
+      "label": "Extra fzf options",
+      "description": "Additional CLI options appended to fzf inside Management TUI."
+    },
+    "default_view": {
+      "label": "Default updates list view",
+      "description": "Choose Extended (multi-line with version diff) or Compact (single-line) list view.",
+      "extended": "Extended",
+      "compact": "Compact"
+    },
+    "sorting": {
+      "label": "Sort by repository & priority",
+      "description": "When enabled, sorts Important → devel → AUR → repository → name; otherwise alphabetical."
+    },
+    "compact_info": {
+      "label": "Compact view trailing info",
+      "description": "Information chip shown on the right side of each row in Compact mode.",
+      "repository": "Repository",
+      "install_reason": "Install reason",
+      "version_diff": "Version diff"
+    },
+    "extended_show_repository": {
+      "label": "Show repository badge (Extended)",
+      "description": "Display the repository pill chip in Extended view."
+    },
+    "extended_show_install_reason": {
+      "label": "Show install reason badge (Extended)",
+      "description": "Display explicit / dependency / orphan chip in Extended view."
+    },
+    "highlight_version_diff": {
+      "label": "Highlight version diff",
+      "description": "Visually separate and color-highlight the changed portion of old → new versions."
+    },
+    "colorize_install_reason": {
+      "label": "Colorize install reason chips",
+      "description": "Use semantic theme colors to distinguish explicit, dependency, and orphan packages."
+    },
+    "db_path": {
+      "label": "Custom pacman temp DBPath",
+      "description": "Optional override for temporary pacman sync database (defaults to /tmp/checkup-db-apdatifier-pro)."
+    }
+  }
+}

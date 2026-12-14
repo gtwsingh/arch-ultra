@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+
+source "$(dirname -- "$0")/utils"
+
+plaza_bin="$(command -v plaza 2>/dev/null || true)"
+if [[ -z "$plaza_bin" ]]; then
+    for candidate in "$HOME/.cargo/bin/plaza" "$HOME/.local/bin/plaza" "/usr/local/bin/plaza"; do
+        if [[ -x "$candidate" ]]; then
+            plaza_bin="$candidate"
+            break
+        fi
+    done
+fi
+
+if [[ -z "$plaza_bin" ]]; then
+    printError "Plaza is not installed."
+    echo "Install it with: yay -S plaza"
+    printClose
+    exit 1
+fi
+
+exec "$plaza_bin" "$@"

@@ -1,0 +1,6 @@
+# Local editor / OS artifacts
+.DS_Store
+*.swp
+*.swo
+*~
+*.bak

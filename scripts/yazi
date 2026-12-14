@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+
+source "$(dirname -- "$0")/utils"
+
+yazi_bin="$(command -v yazi 2>/dev/null || true)"
+if [[ -z "$yazi_bin" ]]; then
+    for candidate in "$HOME/.cargo/bin/yazi" "$HOME/.local/bin/yazi" "/usr/local/bin/yazi"; do
+        if [[ -x "$candidate" ]]; then
+            yazi_bin="$candidate"
+            break
+        fi
+    done
+fi
+
+if [[ -z "$yazi_bin" ]]; then
+    printError "Yazi is not installed."
+    echo "Install it with: sudo pacman -S yazi"
+    printClose
+    exit 1
+fi
+
+cd "$HOME" || true
+exec "$yazi_bin" "$@"

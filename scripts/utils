@@ -1,0 +1,670 @@
+#!/usr/bin/env bash
+
+source "$(dirname -- "$0")/vars"
+
+cleanup() {
+    [[ -d "$tempDir" ]] && rm -rf "$tempDir"
+}
+
+makeTempDir() {
+    cleanup
+    mkdir -p "$tempDir"
+}
+
+colorize() {
+    local red="\033[31m"
+    local green="\033[32m"
+    local blue="\033[34m"
+    local yellow="\033[33m"
+    local white="\033[37m"
+    local gray="\e[90m"
+    local clear="\033[0m"
+    local bold="\033[1m"
+
+    local color="$1"; shift
+    local style=""
+
+    if [[ "${1:-}" == "bold" ]]; then
+        style="${!1}"
+        shift
+    fi
+
+    echo -ne "${!color}${style}$*${clear}"
+}
+
+printDone() {
+    echo -e "$(colorize green bold "$ICO_DONE $1")"
+}
+
+printError() {
+    echo -e "$(colorize red bold "$ICO_ERR $1")"
+}
+
+printImportant() {
+    echo -e "$(colorize yellow bold "$ICO_WARN $1") ${2:-}"
+}
+
+printQuestion() {
+    echo -en "$(colorize yellow bold "$ICO_QUESTION $1") [y/N]: "
+}
+
+printExec() {
+    echo -e "$(colorize blue bold "$ICO_EXEC $MNG_EXEC") $(colorize white "$1 ${2:-}")\n"
+}
+
+printMsg() {
+    local text="$1"
+    local padding=$(( (48 - ${#text} - 2) / 2 ))
+    (( padding < 1 )) && padding=1
+    local l s p
+    l=$(printf ":%.0s" {1..48})
+    s=$(printf ":%.0s" $(seq 1 "$padding"))
+    p="${s}$( (( ${#text} % 2 )) && echo ":" )"
+
+    echo
+    echo -e "$(colorize green bold "$l")"
+    echo -e "$(colorize green bold "$s") $(colorize white bold "$text") $(colorize green bold "$p")"
+    echo -e "$(colorize green bold "$l")"
+}
+
+printClose() {
+    tput civis 2>/dev/null || true
+    printMsg "$UPGRADE_ENTER"
+    read -r
+    tput cnorm 2>/dev/null || true
+}
+
+spinner() {
+    local spin="⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏"
+    local i=0
+    while kill -0 "$1" 2>/dev/null; do
+        i=$(( (i + 1) % 10 ))
+        printf "\r$(colorize red "${spin:$i:1}") $(colorize blue bold "$2...")"
+        sleep .2
+    done
+}
+
+printWhile() {
+    tput sc 2>/dev/null || true
+    local pid="$1"
+    spinner "$pid" "$2"
+    wait "$pid"
+    exitCode=$?
+    tput rc 2>/dev/null || true
+    tput ed 2>/dev/null || true
+
+    [[ $exitCode -eq 0 ]] && printDone "$2" || printError "$2"
+}
+
+oneLine() {
+    tr '\n' ' ' | sed 's/ $//'
+}
+
+updateJson() {
+    cat <<< "$2" > "$1.tmp" && mv "$1.tmp" "$1"
+}
+
+getIcons() {
+    local processed=""
+    while read -r pkg file; do
+        [[ "$processed" == *" $pkg "* ]] && continue
+        local icon
+        icon=$(awk -F= '/^Icon=/ {print $2; exit}' "$file" 2>/dev/null || true)
+        [[ -n "$icon" ]] || continue
+        processed="$processed $pkg "
+        echo "$pkg $icon"
+    done < <(pacman -Ql "$@" 2>/dev/null | grep '/usr/share/applications/.*\.desktop$')
+}
+
+rss() {
+    command -v jq >/dev/null || { echo "${CMD_ERR} jq" >&2; return 127; }
+    command -v xmllint >/dev/null || { echo "${CMD_ERR} xmllint" >&2; return 127; }
+
+    local host
+    host=$(echo "$1" | sed -e 's|^[^/]*//||' -e 's|/.*$||')
+    for _ in $(seq 1 15); do
+        getent hosts "$host" >/dev/null 2>&1 && break
+        sleep 1
+    done
+
+    makeTempDir
+    trap cleanup EXIT
+
+    local newsFile="$cacheDir/news.json"
+    local errors=""
+
+    if [[ ! -s "$newsFile" ]] \
+    || ! jq -e '.' "$newsFile" >/dev/null 2>&1 \
+    || ! jq -e 'all(.[]; .timestamp | numbers)' "$newsFile" >/dev/null 2>&1; then
+        echo '[]' > "$newsFile"
+    fi
+
+    local -a urls=("$@")
+    local -a rssFiles=()
+    local -a curlArgs=()
+    for url in "${urls[@]}"; do
+        local rssFile
+        rssFile=$(mktemp "$tempDir/XXXXXX.xml")
+        rssFiles+=("$rssFile")
+        curlArgs+=(-o "$rssFile" --url "$url")
+    done
+
+    curl -sL --parallel --parallel-immediate \
+        --connect-timeout 5 --retry 2 --retry-delay 1 --max-time 15 \
+        "${curlArgs[@]}" 2>/dev/null || true
+
+    for i in "${!urls[@]}"; do
+        local url="${urls[$i]}"
+        local rssFile="${rssFiles[$i]}"
+
+        local cleanFile
+        cleanFile=$(mktemp "$tempDir/XXXXXX.xml")
+        sed 's/ xmlns="[^"]*"//g' "$rssFile" > "$cleanFile"
+
+        xmllint --noout "$cleanFile" 2>/dev/null || {
+            errors+="$url "
+            continue
+        }
+
+        local root count title
+        root=$(xmllint --xpath "name(/*)" "$cleanFile" 2>/dev/null || true)
+
+        if [[ "$root" == "feed" ]]; then
+            count=$(xmllint --xpath "count(/feed/entry)" "$cleanFile" 2>/dev/null || echo 0)
+            title=$(xmllint --xpath "string(/feed/title)" "$cleanFile" 2>/dev/null || true)
+        else
+            count=$(xmllint --xpath "count(/rss/channel/item)" "$cleanFile" 2>/dev/null || echo 0)
+            title=$(xmllint --xpath "string(/rss/channel/title)" "$cleanFile" 2>/dev/null || true)
+        fi
+
+        [[ -z "$title" ]] && { errors+="$url "; continue; }
+
+        local max=${feedsFetchCount:-3}
+        (( count > max )) && count=$max
+
+        local -a feedLinks=()
+        local n
+        for (( n=1; n<=count; n++ )); do
+            local article timestamp link rawDate
+            if [[ "$root" == "feed" ]]; then
+                article=$(xmllint --xpath "string(/feed/entry[$n]/title)" "$cleanFile" 2>/dev/null || true)
+                rawDate=$(xmllint --xpath "string(/feed/entry[$n]/updated)" "$cleanFile" 2>/dev/null || true)
+                [[ -z "$rawDate" ]] && rawDate=$(xmllint --xpath "string(/feed/entry[$n]/published)" "$cleanFile" 2>/dev/null || true)
+                timestamp=$(date -d "$rawDate" +%s 2>/dev/null || true)
+                link=$(xmllint --xpath "string(/feed/entry[$n]/link/@href)" "$cleanFile" 2>/dev/null || true)
+                [[ -z "$link" ]] && link=$(xmllint --xpath "string(/feed/entry[$n]/link)" "$cleanFile" 2>/dev/null || true)
+            else
+                article=$(xmllint --xpath "string(/rss/channel/item[$n]/title)" "$cleanFile" 2>/dev/null || true)
+                rawDate=$(xmllint --xpath "string(/rss/channel/item[$n]/pubDate)" "$cleanFile" 2>/dev/null || true)
+                timestamp=$(date -d "$rawDate" +%s 2>/dev/null || true)
+                link=$(xmllint --xpath "string(/rss/channel/item[$n]/link)" "$cleanFile" 2>/dev/null || true)
+            fi
+
+            [[ -z "$article" || -z "$timestamp" || -z "$link" ]] && continue
+            feedLinks+=("$link")
+
+            if ! jq -e --arg l "$link" '.[] | select(.link == $l)' "$newsFile" > /dev/null; then
+                local item
+                item=$(jq -n --arg t "$title" --arg a "$article" --arg l "$link" --argjson ts "$timestamp" \
+                    '{title: $t, article: $a, timestamp: $ts, link: $l, removed: false}')
+                updateJson "$newsFile" "$(jq --argjson item "$item" '[$item] + .' "$newsFile")"
+            fi
+        done
+
+        if (( ${#feedLinks[@]} )); then
+            local linksJson
+            linksJson=$(printf '%s\n' "${feedLinks[@]}" | jq -R . | jq -s .)
+            updateJson "$newsFile" "$(jq --arg t "$title" --argjson links "$linksJson" \
+                'map(select(.title != $t or (.link as $l | $links | index($l)) != null))' "$newsFile")"
+        fi
+    done
+
+    updateJson "$newsFile" "$(jq 'map(del(.date)) | sort_by(.timestamp) | reverse' "$newsFile")"
+    jq -c . "$newsFile"
+
+    if [[ -n "$errors" ]]; then
+        errors="$NEWS_ERR ${errors// /, }"
+        errors="${errors%, }"
+        echo "$errors" >&2
+        exit 1
+    fi
+}
+
+sync_dbs() {
+    command -v fakeroot >/dev/null || {
+        echo "fakeroot not found" >&2
+        exit 127
+    }
+
+    mkdir -p "$dbPath" || {
+        echo "Failed to create directory $dbPath" >&2
+        exit 1
+    }
+
+    local db_conf
+    db_conf="$(pacman-conf DBPath)"
+    db_conf="${db_conf%/}"
+    ln -sf "${db_conf}/local" "$dbPath" &>/dev/null || {
+        echo "Failed to create symlink to $db_conf/local" >&2
+        exit 1
+    }
+
+    [[ -f "$dbPath/db.lck" ]] && rm -f "$dbPath/db.lck"
+
+    local out=""
+    if ! out=$(LC_ALL=C.UTF-8 fakeroot -- pacman -Sy --disable-sandbox-filesystem --dbpath "$dbPath" --logfile /dev/null 2>&1); then
+        # Self-heal stale/mismatched .db + .db.sig files in the temporary dbPath once
+        if grep -qiE 'signature.*invalid|invalid or corrupted database' <<< "$out"; then
+            rm -rf "$dbPath/sync"
+            if out=$(LC_ALL=C.UTF-8 fakeroot -- pacman -Sy --disable-sandbox-filesystem --dbpath "$dbPath" --logfile /dev/null 2>&1); then
+                return 0
+            fi
+        fi
+
+        local errLines
+        errLines=$(grep -i '^error:' <<< "$out" | head -n 3)
+        if [[ -n "$errLines" ]]; then
+            echo "$errLines" >&2
+        else
+            echo "Failed to synchronize pacman databases" >&2
+        fi
+        exit 1
+    fi
+}
+
+checkPlugins() {
+    command -v jq >/dev/null || { echo "[]"; return 0; }
+    [[ -d "$pluginsDir" ]] || { echo "[]"; return 0; }
+
+    local items="[]"
+    local dir realDir
+    for dir in "$pluginsDir"/*; do
+        [[ -d "$dir" ]] || continue
+        realDir="$(readlink -f "$dir" 2>/dev/null || echo "$dir")"
+        [[ -d "$realDir/.git" ]] || continue
+
+        local remoteUrl branch localHead remoteHead
+        remoteUrl=$(git -C "$realDir" config --get remote.origin.url 2>/dev/null || true)
+        [[ -n "$remoteUrl" ]] || continue
+
+        branch=$(git -C "$realDir" rev-parse --abbrev-ref HEAD 2>/dev/null || true)
+        [[ -n "$branch" && "$branch" != "HEAD" ]] || continue
+
+        localHead=$(git -C "$realDir" rev-parse --short HEAD 2>/dev/null || true)
+        remoteHead=$(git -C "$realDir" ls-remote --heads origin "$branch" 2>/dev/null | awk '{print substr($1,1,7)}')
+        [[ -n "$localHead" && -n "$remoteHead" && "$localHead" != "$remoteHead" ]] || continue
+
+        local name desc version pluginId
+        name=$(basename "$dir")
+        desc="Noctalia plugin update available"
+        version="$localHead"
+        pluginId="$name"
+        if [[ -f "$realDir/plugin.toml" ]]; then
+            local pName pDesc pId
+            pName=$(awk -F'"' '/^name[[:space:]]*=/ {print $2; exit}' "$realDir/plugin.toml")
+            pDesc=$(awk -F'"' '/^description[[:space:]]*=/ {print $2; exit}' "$realDir/plugin.toml")
+            pId=$(awk -F'"' '/^id[[:space:]]*=/ {print $2; exit}' "$realDir/plugin.toml")
+            [[ -n "$pName" ]] && name="$pName"
+            [[ -n "$pDesc" ]] && desc="$pDesc"
+            [[ -n "$pId" ]] && pluginId="$pId"
+        fi
+
+        local webUrl="$remoteUrl"
+        webUrl="${webUrl%.git}"
+        webUrl="${webUrl/#git@github.com:/https://github.com/}"
+
+        items=$(jq -c --arg nm "$(echo "$name" | tr ' ' '-' | tr '[:upper:]' '[:lower:]')" \
+            --arg de "$desc" \
+            --arg ln "$webUrl" \
+            --arg vo "$version" \
+            --arg vn "$remoteHead" \
+            --arg cn "$realDir" \
+            --arg pid "$pluginId" \
+            '. + [{NM: $nm, RE: "plugin", DE: $de, LN: $ln, VO: $vo, VN: $vn, CN: $cn, ID: "", PR: $pid, RN: "explicit"}]' \
+            <<< "$items")
+    done
+
+    echo "$items"
+}
+
+checkCurrentVersions() {
+    local list=""
+
+    if [[ "$arch" = "true" || "$aur" = "true" ]] && command -v pacman >/dev/null 2>&1; then
+        list+=$(pacman -Q 2>/dev/null | awk '{print "{\"NM\": \"" $1 "\", \"VO\": \"" $2 "\"},"}')
+    fi
+
+    if [[ "$dnf" = "true" ]] && command -v rpm >/dev/null 2>&1; then
+        list+=$(rpm -qa --qf '%{NAME}\t%{EVR}\n' 2>/dev/null | awk -F'\t' 'NF==2 {print "{\"NM\": \"" $1 "\", \"VO\": \"" $2 "\"},"}')
+    fi
+
+    if [[ "$flatpak" = "true" ]] && command -v flatpak >/dev/null 2>&1; then
+        list+=$(flatpak list --app --columns=name,version,active 2>/dev/null | awk -F'\t' '{print "{\"NM\": \"" $1 "\", \"VO\": \"" $2 $3 "\"},"}')
+    fi
+
+    if [[ "$plugins" = "true" && -d "$pluginsDir" ]]; then
+        local dir realDir head name
+        for dir in "$pluginsDir"/*; do
+            [[ -d "$dir" ]] || continue
+            realDir="$(readlink -f "$dir" 2>/dev/null || echo "$dir")"
+            [[ -d "$realDir/.git" ]] || continue
+            head=$(git -C "$realDir" rev-parse --short HEAD 2>/dev/null || true)
+            name=$(awk -F'"' '/^name[[:space:]]*=/ {print $2; exit}' "$realDir/plugin.toml" 2>/dev/null || basename "$dir")
+            [[ -n "$name" && -n "$head" ]] && list+="{\"NM\": \"$name\", \"VO\": \"$head\"},"
+        done
+    fi
+
+    if [[ "$fwupd" = "true" ]] && command -v fwupdmgr >/dev/null 2>&1 && command -v jq >/dev/null 2>&1; then
+        list+=$(fwupdmgr get-devices --json 2>/dev/null | jq -cr '.Devices | map({NM: ((.Vendor + " " + .Name)), VO: (.Version // "")}) | .[] | @json + ","' 2>/dev/null || true)
+    fi
+
+    echo "[${list%,}]"
+}
+
+checkPkgs() {
+    local utils="pacman flatpak fwupdmgr paru pikaur yay jq xmllint tmux dnf5 fzf cachyos-rate-mirrors notify-send"
+    local terms="kitty alacritty foot ghostty wezterm konsole gnome-terminal ptyxis terminator tilix lxterminal xterm uxterm"
+    local json="{"
+    local first=1
+    for pkg in $utils; do
+        local path
+        path=$(command -v "$pkg" 2>/dev/null || true)
+        (( first )) || json+=","
+        first=0
+        if [[ -n "$path" ]]; then
+            json+="\"$pkg\":true"
+        else
+            json+="\"$pkg\":false"
+        fi
+    done
+    json+=",\"terminals\":["
+    local tfirst=1
+    for t in $terms; do
+        local path
+        path=$(command -v "$t" 2>/dev/null || true)
+        if [[ -n "$path" ]]; then
+            (( tfirst )) || json+=","
+            tfirst=0
+            json+="{\"name\":\"$t\",\"path\":\"$path\"}"
+        fi
+    done
+    json+="]}"
+    echo "$json"
+}
+
+checkConn() {
+    local online="true"
+    local metered="false"
+
+    if command -v nmcli >/dev/null 2>&1; then
+        local state
+        state=$(nmcli -t -f STATE general 2>/dev/null || true)
+        if [[ "$state" != "connected" && "$state" != "connected (global)" ]]; then
+            online="false"
+        fi
+        if nmcli -t -f GENERAL.METERED dev show 2>/dev/null | grep -qiE 'yes'; then
+            metered="true"
+        fi
+    elif command -v ip >/dev/null 2>&1; then
+        ip route show default 2>/dev/null | grep -q . || online="false"
+    fi
+
+    # Verify DNS resolution is actually ready (critical right after waking from sleep)
+    if [[ "$online" == "true" ]]; then
+        if ! timeout 2 getent hosts archlinux.org >/dev/null 2>&1; then
+            online="false"
+        fi
+    fi
+
+    echo "{\"online\":$online,\"metered\":$metered}"
+}
+
+pruneUpgraded() {
+    local cacheFile="$cacheDir/updates.json"
+    if [[ ! -s "$cacheFile" ]]; then
+        echo "[]"
+        return 0
+    fi
+
+    python3 - "$cacheFile" <<'PYEOF'
+import json, os, subprocess, sys
+
+cache_file = sys.argv[1]
+try:
+    with open(cache_file, "r", encoding="utf-8") as f:
+        cached = json.load(f)
+    if not isinstance(cached, list) or not cached:
+        print("[]")
+        sys.exit(0)
+except Exception:
+    print("[]")
+    sys.exit(0)
+
+arch_pkgs = []
+flatpak_pkgs = []
+plugin_pkgs = []
+fwupd_pkgs = []
+dnf_pkgs = []
+
+for item in cached:
+    if not isinstance(item, dict) or not item.get("NM"):
+        continue
+    if item.get("PV") == "dnf":
+        dnf_pkgs.append(item)
+    elif item.get("ID"):
+        flatpak_pkgs.append(item)
+    elif item.get("CN"):
+        plugin_pkgs.append(item)
+    elif item.get("RE") == "fwupd":
+        fwupd_pkgs.append(item)
+    else:
+        arch_pkgs.append(item)
+
+arch_vers = {}
+if arch_pkgs:
+    names = [p["NM"] for p in arch_pkgs]
+    res = subprocess.run(["pacman", "-Q", *names], capture_output=True, text=True)
+    for line in res.stdout.splitlines():
+        parts = line.split()
+        if len(parts) >= 2:
+            arch_vers[parts[0]] = parts[1]
+
+flatpak_vers = {}
+if flatpak_pkgs:
+    res = subprocess.run(
+        ["flatpak", "list", "--app", "--columns=application,version,active"],
+        capture_output=True, text=True
+    )
+    for line in res.stdout.splitlines():
+        cols = [c.strip() for c in line.split("\t")]
+        if len(cols) >= 3 and cols[0]:
+            flatpak_vers[cols[0]] = (cols[1] or "") + (cols[2] or "")
+
+plugin_vers = {}
+for p in plugin_pkgs:
+    cn = p.get("CN", "")
+    if cn and os.path.isdir(cn):
+        res = subprocess.run(
+            ["git", "-C", cn, "rev-parse", "--short", "HEAD"],
+            capture_output=True, text=True
+        )
+        if res.returncode == 0:
+            plugin_vers[cn] = res.stdout.strip()
+
+fwupd_vers = {}
+if fwupd_pkgs:
+    res = subprocess.run(["fwupdmgr", "get-devices", "--json"], capture_output=True, text=True)
+    if res.returncode == 0 and res.stdout.strip():
+        try:
+            data = json.loads(res.stdout)
+            for dev in data.get("Devices", []):
+                nm = f"{dev.get('Vendor', '')}-{dev.get('Name', '')}".replace(" ", "-").lower()
+                fwupd_vers[nm] = str(dev.get("Version", "") or "")
+        except Exception:
+            pass
+
+dnf_vers = {}
+if dnf_pkgs:
+    names = [p["NM"] for p in dnf_pkgs]
+    res = subprocess.run(
+        ["rpm", "-q", "--qf", "%{NAME}\t%{EVR}\n", *names],
+        capture_output=True, text=True
+    )
+    for line in res.stdout.splitlines():
+        cols = line.split("\t")
+        if len(cols) == 2:
+            dnf_vers[cols[0]] = cols[1].strip()
+
+remaining = []
+for item in cached:
+    if not isinstance(item, dict) or not item.get("NM"):
+        continue
+    vo = str(item.get("VO", "") or "")
+    ac = str(item.get("AC", "") or "")
+    if item.get("PV") == "dnf":
+        if dnf_vers.get(item["NM"]) == vo:
+            remaining.append(item)
+    elif item.get("ID"):
+        if flatpak_vers.get(item["ID"]) == (vo + ac):
+            remaining.append(item)
+    elif item.get("CN"):
+        if plugin_vers.get(item["CN"]) == vo:
+            remaining.append(item)
+    elif item.get("RE") == "fwupd":
+        if fwupd_vers.get(item["NM"]) == vo:
+            remaining.append(item)
+    else:
+        if arch_vers.get(item["NM"]) == vo:
+            remaining.append(item)
+
+tmp_file = cache_file + ".tmp"
+try:
+    with open(tmp_file, "w", encoding="utf-8") as f:
+        json.dump(remaining, f, separators=(",", ":"))
+    os.replace(tmp_file, cache_file)
+except Exception:
+    pass
+
+print(json.dumps(remaining, separators=(",", ":")))
+PYEOF
+}
+
+checkArchUpdates() {
+    local mode="${1:-arch}"
+    local wrap="${2:-$wrapper}"
+    python3 - "$mode" "$dbPath" "$wrap" <<'PYEOF'
+import json, os, re, subprocess, sys
+
+mode, db_path, wrap = sys.argv[1], sys.argv[2], sys.argv[3]
+env = os.environ.copy()
+env["LC_ALL"] = "C.UTF-8"
+
+if mode == "aur":
+    if not wrap:
+        print("[]")
+        sys.exit(0)
+    cmd = [wrap, "-Qua", "--noconfirm"] if wrap == "pikaur" else [wrap, "-Qua"]
+else:
+    cmd = ["pacman", "-Qu", "--dbpath", db_path]
+
+res = subprocess.run(cmd, capture_output=True, text=True, env=env)
+stderr = res.stderr.strip()
+if res.returncode != 0 and stderr:
+    sys.stderr.write(stderr + "\n")
+    sys.exit(res.returncode)
+
+line_re = re.compile(r"^([A-Za-z0-9@._+-]+)\s+(\S+)\s+->\s+(\S+)")
+versions = {}
+pkg_names = []
+for raw in res.stdout.splitlines():
+    m = line_re.match(raw.strip())
+    if m and m.group(1) not in versions:
+        nm, old_v, new_v = m.group(1), m.group(2), m.group(3)
+        versions[nm] = (old_v, new_v)
+        pkg_names.append(nm)
+
+if not pkg_names:
+    print("[]")
+    sys.exit(0)
+
+repo_map = {}
+sl = subprocess.run(["pacman", "-Sl", "--dbpath", db_path], capture_output=True, text=True, env=env)
+if sl.returncode == 0:
+    wanted = set(pkg_names)
+    for line in sl.stdout.splitlines():
+        if "[installed:" not in line:
+            continue
+        parts = line.split()
+        if len(parts) >= 2 and parts[1] in wanted and parts[1] not in repo_map:
+            repo_map[parts[1]] = parts[0]
+
+qi = subprocess.run(["pacman", "-Qi", *pkg_names], capture_output=True, text=True, env=env)
+if qi.returncode != 0 and not qi.stdout.strip():
+    sys.stderr.write((qi.stderr.strip() or "pacman -Qi failed") + "\n")
+    sys.exit(qi.returncode)
+
+key_map = {
+    "Name": "NM",
+    "Description": "DE",
+    "URL": "LN",
+    "Groups": "GR",
+    "Provides": "PR",
+    "Depends On": "DP",
+    "Required By": "RQ",
+    "Optional For": "OF",
+    "Conflicts With": "CF",
+    "Replaces": "RP",
+    "Installed Size": "IS",
+    "Install Date": "DT",
+    "Install Reason": "RN",
+}
+
+field_re = re.compile(r"^([A-Za-z ]+?)\s+:\s*(.*)$")
+results = []
+seen = set()
+for block in qi.stdout.strip().split("\n\n"):
+    pkg = {}
+    for line in block.splitlines():
+        m = field_re.match(line)
+        if not m:
+            continue
+        k = m.group(1).strip()
+        v = m.group(2).strip()
+        mapped = key_map.get(k)
+        if mapped and v and v != "None":
+            pkg[mapped] = v
+    nm = pkg.get("NM")
+    if not nm or nm in seen:
+        continue
+    seen.add(nm)
+    old_v, new_v = versions.get(nm, ("", ""))
+    pkg["VO"] = old_v
+    pkg["VN"] = "latest commit" if new_v == "latest-commit" else new_v
+    is_git = nm.endswith("-git") or pkg["VN"] == "latest commit"
+    pkg["RE"] = repo_map.get(nm) or ("devel" if is_git else "aur")
+    rn = pkg.get("RN", "")
+    if "Explicitly" in rn:
+        pkg["RN"] = "explicit"
+    elif not pkg.get("RQ") and not pkg.get("OF"):
+        pkg["RN"] = "orphan"
+    else:
+        pkg["RN"] = "dependency"
+    pkg.pop("OF", None)
+    results.append(pkg)
+
+print(json.dumps(results, separators=(",", ":")))
+PYEOF
+}
+
+case "${1:-}" in
+          "syncdb") sync_dbs ;;
+             "rss") shift; rss "$@" ;;
+ "currentVersions") checkCurrentVersions ;;
+   "pruneUpgraded") pruneUpgraded ;;
+       "checkArch") checkArchUpdates "arch" ;;
+        "checkAur") shift; checkArchUpdates "aur" "${1:-$wrapper}" ;;
+        "getIcons") shift; getIcons "$@" ;;
+       "checkPkgs") checkPkgs ;;
+       "checkConn") checkConn ;;
+    "checkPlugins") checkPlugins ;;
+esac

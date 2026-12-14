@@ -1,0 +1,695 @@
+id = "local/apdatifier-pro"
+name = "Apdatifier Pro"
+version = "1.0.0"
+plugin_api = 43
+author = "local"
+description = "All-in-one Arch/CachyOS update notifier, Arch Security Team vulnerability auditor (arch-audit), RSS news reader, package rules manager, mirrorlist ranker, and interactive package management suite for Noctalia."
+dependencies = ["pacman", "fakeroot", "curl", "arch-audit"]
+
+[[service]]
+id = "daemon"
+entry = "service.luau"
+
+[[service]]
+id = "audit"
+entry = "audit_service.luau"
+
+[[widget]]
+id = "apdatifier"
+entry = "widget.luau"
+hover_highlight = true
+
+[widget.actions]
+middle = "none"
+
+# --- Widget-specific Appearance & Mouse Actions ---
+
+[[widget.setting]]
+key = "use_arch_emblem"
+type = "bool"
+label_key = "settings.use_arch_emblem.label"
+description_key = "settings.use_arch_emblem.description"
+default = true
+
+[[widget.setting]]
+key = "bar_icon"
+type = "glyph"
+label_key = "settings.bar_icon.label"
+description_key = "settings.bar_icon.description"
+default = "package"
+
+[[widget.setting]]
+key = "counter_mode"
+type = "select"
+label_key = "settings.counter_mode.label"
+description_key = "settings.counter_mode.description"
+default = "side"
+options = [
+    { value = "side", label_key = "settings.counter_mode.side" },
+    { value = "badge", label_key = "settings.counter_mode.badge" },
+    { value = "disabled", label_key = "settings.counter_mode.disabled" },
+]
+
+[[widget.setting]]
+key = "counter_side_position"
+type = "select"
+label_key = "settings.counter_side_position.label"
+description_key = "settings.counter_side_position.description"
+default = "right"
+options = [
+    { value = "left", label_key = "settings.counter_side_position.left" },
+    { value = "right", label_key = "settings.counter_side_position.right" },
+]
+
+[[widget.setting]]
+key = "hide_icon_policy"
+type = "int"
+label_key = "settings.hide_icon_policy.label"
+description_key = "settings.hide_icon_policy.description"
+default = 0
+min = 0
+max = 100
+step = 1
+
+[[widget.setting]]
+key = "show_updated_badge"
+type = "bool"
+label_key = "settings.show_updated_badge.label"
+description_key = "settings.show_updated_badge.description"
+default = true
+
+[[widget.setting]]
+key = "show_pause_badge"
+type = "bool"
+label_key = "settings.show_pause_badge.label"
+description_key = "settings.show_pause_badge.description"
+default = true
+
+[[widget.setting]]
+key = "middle_action"
+type = "select"
+label_key = "settings.middle_action.label"
+description_key = "settings.middle_action.description"
+default = "upgradeSystem"
+options = [
+    { value = "none", label_key = "settings.action.none" },
+    { value = "upgradeSystem", label_key = "settings.action.upgrade_system" },
+    { value = "checkUpdates", label_key = "settings.action.check_updates" },
+    { value = "management", label_key = "settings.action.management" },
+    { value = "switchScheduler", label_key = "settings.action.switch_scheduler" },
+]
+
+[[widget.setting]]
+key = "right_action"
+type = "select"
+label_key = "settings.right_action.label"
+description_key = "settings.right_action.description"
+default = "checkUpdates"
+options = [
+    { value = "none", label_key = "settings.action.none" },
+    { value = "upgradeSystem", label_key = "settings.action.upgrade_system" },
+    { value = "checkUpdates", label_key = "settings.action.check_updates" },
+    { value = "management", label_key = "settings.action.management" },
+    { value = "switchScheduler", label_key = "settings.action.switch_scheduler" },
+]
+
+[[widget.setting]]
+key = "scroll_up_action"
+type = "select"
+label_key = "settings.scroll_up_action.label"
+description_key = "settings.scroll_up_action.description"
+default = "switchScheduler"
+options = [
+    { value = "none", label_key = "settings.action.none" },
+    { value = "upgradeSystem", label_key = "settings.action.upgrade_system" },
+    { value = "checkUpdates", label_key = "settings.action.check_updates" },
+    { value = "management", label_key = "settings.action.management" },
+    { value = "switchScheduler", label_key = "settings.action.switch_scheduler" },
+]
+
+[[widget.setting]]
+key = "scroll_down_action"
+type = "select"
+label_key = "settings.scroll_down_action.label"
+description_key = "settings.scroll_down_action.description"
+default = "management"
+options = [
+    { value = "none", label_key = "settings.action.none" },
+    { value = "upgradeSystem", label_key = "settings.action.upgrade_system" },
+    { value = "checkUpdates", label_key = "settings.action.check_updates" },
+    { value = "management", label_key = "settings.action.management" },
+    { value = "switchScheduler", label_key = "settings.action.switch_scheduler" },
+]
+
+[[panel]]
+id = "panel"
+entry = "panel.luau"
+width = 480
+height = 580
+placement = "attached"
+open_near_click = true
+
+# --- Schedule Settings ---
+
+[[setting]]
+key = "check_mode"
+type = "select"
+label_key = "settings.check_mode.label"
+description_key = "settings.check_mode.description"
+default = "interval"
+options = [
+    { value = "manual", label_key = "settings.check_mode.manual" },
+    { value = "interval", label_key = "settings.check_mode.interval" },
+    { value = "daily", label_key = "settings.check_mode.daily" },
+    { value = "weekly", label_key = "settings.check_mode.weekly" },
+]
+
+[[setting]]
+key = "interval_minutes"
+type = "int"
+label_key = "settings.interval_minutes.label"
+description_key = "settings.interval_minutes.description"
+default = 120
+min = 15
+max = 43200
+step = 15
+
+[[setting]]
+key = "daily_hour"
+type = "int"
+label_key = "settings.daily_hour.label"
+description_key = "settings.daily_hour.description"
+default = 20
+min = 0
+max = 23
+step = 1
+
+[[setting]]
+key = "daily_minute"
+type = "int"
+label_key = "settings.daily_minute.label"
+description_key = "settings.daily_minute.description"
+default = 30
+min = 0
+max = 59
+step = 1
+
+[[setting]]
+key = "weekly_day"
+type = "select"
+label_key = "settings.weekly_day.label"
+description_key = "settings.weekly_day.description"
+default = "0"
+options = [
+    { value = "0", label_key = "settings.day.sunday" },
+    { value = "1", label_key = "settings.day.monday" },
+    { value = "2", label_key = "settings.day.tuesday" },
+    { value = "3", label_key = "settings.day.wednesday" },
+    { value = "4", label_key = "settings.day.thursday" },
+    { value = "5", label_key = "settings.day.friday" },
+    { value = "6", label_key = "settings.day.saturday" },
+]
+
+[[setting]]
+key = "weekly_hour"
+type = "int"
+label_key = "settings.weekly_hour.label"
+description_key = "settings.weekly_hour.description"
+default = 20
+min = 0
+max = 23
+step = 1
+
+[[setting]]
+key = "weekly_minute"
+type = "int"
+label_key = "settings.weekly_minute.label"
+description_key = "settings.weekly_minute.description"
+default = 30
+min = 0
+max = 59
+step = 1
+
+# --- Update Sources ---
+
+[[setting]]
+key = "arch"
+type = "bool"
+label_key = "settings.arch.label"
+description_key = "settings.arch.description"
+default = true
+
+[[setting]]
+key = "aur"
+type = "bool"
+label_key = "settings.aur.label"
+description_key = "settings.aur.description"
+default = true
+
+[[setting]]
+key = "flatpak"
+type = "bool"
+label_key = "settings.flatpak.label"
+description_key = "settings.flatpak.description"
+default = true
+
+[[setting]]
+key = "plugins"
+type = "bool"
+label_key = "settings.plugins.label"
+description_key = "settings.plugins.description"
+default = true
+
+[[setting]]
+key = "fwupd"
+type = "bool"
+label_key = "settings.fwupd.label"
+description_key = "settings.fwupd.description"
+default = false
+
+[[setting]]
+key = "dnf"
+type = "bool"
+label_key = "settings.dnf.label"
+description_key = "settings.dnf.description"
+default = false
+
+# --- Arch Audit (Security Advisories) ---
+
+[[setting]]
+key = "audit_enabled"
+type = "bool"
+label_key = "settings.audit_enabled.label"
+description_key = "settings.audit_enabled.description"
+default = true
+
+[[setting]]
+key = "audit_check_hours"
+type = "int"
+label_key = "settings.audit_check_hours.label"
+description_key = "settings.audit_check_hours.description"
+default = 6
+min = 1
+max = 168
+step = 1
+
+[[setting]]
+key = "audit_notify_new"
+type = "bool"
+label_key = "settings.audit_notify_new.label"
+description_key = "settings.audit_notify_new.description"
+default = true
+
+[[setting]]
+key = "audit_notify_min_severity"
+type = "select"
+label_key = "settings.audit_notify_min_severity.label"
+description_key = "settings.audit_notify_min_severity.description"
+default = "high"
+options = [
+    { value = "critical", label_key = "settings.audit_notify_min_severity.critical" },
+    { value = "high", label_key = "settings.audit_notify_min_severity.high" },
+    { value = "medium", label_key = "settings.audit_notify_min_severity.medium" },
+    { value = "low", label_key = "settings.audit_notify_min_severity.low" },
+]
+
+[[setting]]
+key = "audit_ignore_packages"
+type = "string_list"
+label_key = "settings.audit_ignore_packages.label"
+description_key = "settings.audit_ignore_packages.description"
+default = []
+
+# --- RSS / Atom News Feeds ---
+
+[[setting]]
+key = "feeds_enabled"
+type = "bool"
+label_key = "settings.feeds_enabled.label"
+description_key = "settings.feeds_enabled.description"
+default = true
+
+[[setting]]
+key = "feeds_fetch_count"
+type = "int"
+label_key = "settings.feeds_fetch_count.label"
+description_key = "settings.feeds_fetch_count.description"
+default = 3
+min = 1
+max = 10
+step = 1
+
+[[setting]]
+key = "feeds"
+type = "string_list"
+label_key = "settings.feeds.label"
+description_key = "settings.feeds.description"
+default = ["https://archlinux.org/feeds/news/", "https://cachyos.org/rss.xml"]
+
+# --- Notifications ---
+
+[[setting]]
+key = "notify_updates"
+type = "bool"
+label_key = "settings.notify_updates.label"
+description_key = "settings.notify_updates.description"
+default = true
+
+[[setting]]
+key = "notify_every_bump"
+type = "bool"
+label_key = "settings.notify_every_bump.label"
+description_key = "settings.notify_every_bump.description"
+default = true
+
+[[setting]]
+key = "notify_explicit_only"
+type = "bool"
+label_key = "settings.notify_explicit_only.label"
+description_key = "settings.notify_explicit_only.description"
+default = false
+
+[[setting]]
+key = "notify_news"
+type = "bool"
+label_key = "settings.notify_news.label"
+description_key = "settings.notify_news.description"
+default = true
+
+[[setting]]
+key = "notify_errors"
+type = "bool"
+label_key = "settings.notify_errors.label"
+description_key = "settings.notify_errors.description"
+default = true
+
+[[setting]]
+key = "notify_persistent"
+type = "bool"
+label_key = "settings.notify_persistent.label"
+description_key = "settings.notify_persistent.description"
+default = false
+
+[[setting]]
+key = "notify_sound"
+type = "bool"
+label_key = "settings.notify_sound.label"
+description_key = "settings.notify_sound.description"
+default = false
+
+# --- Network ---
+
+[[setting]]
+key = "check_conn"
+type = "bool"
+label_key = "settings.check_conn.label"
+description_key = "settings.check_conn.description"
+default = false
+
+[[setting]]
+key = "respect_metered_conn"
+type = "bool"
+label_key = "settings.respect_metered_conn.label"
+description_key = "settings.respect_metered_conn.description"
+default = false
+
+# --- Upgrade & Terminal ---
+
+[[setting]]
+key = "terminal"
+type = "select"
+label_key = "settings.terminal.label"
+description_key = "settings.terminal.description"
+default = "auto"
+options = [
+    { value = "auto", label_key = "settings.terminal.auto" },
+    { value = "kitty", label_key = "settings.terminal.kitty" },
+    { value = "alacritty", label_key = "settings.terminal.alacritty" },
+    { value = "foot", label_key = "settings.terminal.foot" },
+    { value = "ghostty", label_key = "settings.terminal.ghostty" },
+    { value = "wezterm", label_key = "settings.terminal.wezterm" },
+    { value = "konsole", label_key = "settings.terminal.konsole" },
+    { value = "custom", label_key = "settings.terminal.custom" },
+]
+
+[[setting]]
+key = "terminal_command"
+type = "string"
+label_key = "settings.terminal_command.label"
+description_key = "settings.terminal_command.description"
+default = ""
+
+[[setting]]
+key = "wrapper"
+type = "select"
+label_key = "settings.wrapper.label"
+description_key = "settings.wrapper.description"
+default = "auto"
+options = [
+    { value = "auto", label_key = "settings.wrapper.auto" },
+    { value = "paru", label_key = "settings.wrapper.paru" },
+    { value = "yay", label_key = "settings.wrapper.yay" },
+    { value = "pikaur", label_key = "settings.wrapper.pikaur" },
+]
+
+[[setting]]
+key = "arch_flags"
+type = "string"
+label_key = "settings.arch_flags.label"
+description_key = "settings.arch_flags.description"
+default = ""
+
+[[setting]]
+key = "sudo_bin"
+type = "string"
+label_key = "settings.sudo_bin.label"
+description_key = "settings.sudo_bin.description"
+default = "sudo"
+
+[[setting]]
+key = "reboot_system"
+type = "bool"
+label_key = "settings.reboot_system.label"
+description_key = "settings.reboot_system.description"
+default = true
+
+[[setting]]
+key = "idle_inhibit"
+type = "bool"
+label_key = "settings.idle_inhibit.label"
+description_key = "settings.idle_inhibit.description"
+default = true
+
+[[setting]]
+key = "tmux_session"
+type = "bool"
+label_key = "settings.tmux_session.label"
+description_key = "settings.tmux_session.description"
+default = false
+
+[[setting]]
+key = "term_font"
+type = "bool"
+label_key = "settings.term_font.label"
+description_key = "settings.term_font.description"
+default = true
+
+[[setting]]
+key = "pre_exec"
+type = "string"
+label_key = "settings.pre_exec.label"
+description_key = "settings.pre_exec.description"
+default = ""
+
+[[setting]]
+key = "post_exec"
+type = "string"
+label_key = "settings.post_exec.label"
+description_key = "settings.post_exec.description"
+default = ""
+
+# --- Mirrors ---
+
+[[setting]]
+key = "mirrors"
+type = "select"
+label_key = "settings.mirrors.label"
+description_key = "settings.mirrors.description"
+default = "false"
+options = [
+    { value = "false", label_key = "settings.mirrors.disabled" },
+    { value = "alwaysAsk", label_key = "settings.mirrors.always_ask" },
+    { value = "age", label_key = "settings.mirrors.age" },
+    { value = "force", label_key = "settings.mirrors.force" },
+]
+
+[[setting]]
+key = "mirror_backend"
+type = "select"
+label_key = "settings.mirror_backend.label"
+description_key = "settings.mirror_backend.description"
+default = "cachyos"
+options = [
+    { value = "cachyos", label_key = "settings.mirror_backend.cachyos" },
+    { value = "arch", label_key = "settings.mirror_backend.arch" },
+]
+
+[[setting]]
+key = "mirrors_age"
+type = "int"
+label_key = "settings.mirrors_age.label"
+description_key = "settings.mirrors_age.description"
+default = 7
+min = 1
+max = 365
+step = 1
+
+[[setting]]
+key = "mirror_count"
+type = "int"
+label_key = "settings.mirror_count.label"
+description_key = "settings.mirror_count.description"
+default = 5
+min = 0
+max = 20
+step = 1
+
+[[setting]]
+key = "mirror_progress"
+type = "bool"
+label_key = "settings.mirror_progress.label"
+description_key = "settings.mirror_progress.description"
+default = true
+
+[[setting]]
+key = "mirror_countries"
+type = "string"
+label_key = "settings.mirror_countries.label"
+description_key = "settings.mirror_countries.description"
+default = "US"
+
+# --- Flatpak Upgrade ---
+
+[[setting]]
+key = "flatpak_remove_unused"
+type = "bool"
+label_key = "settings.flatpak_remove_unused.label"
+description_key = "settings.flatpak_remove_unused.description"
+default = false
+
+[[setting]]
+key = "flatpak_flags"
+type = "select"
+label_key = "settings.flatpak_flags.label"
+description_key = "settings.flatpak_flags.description"
+default = "normal"
+options = [
+    { value = "normal", label_key = "settings.flatpak_flags.normal" },
+    { value = "--assumeyes", label_key = "settings.flatpak_flags.assumeyes" },
+    { value = "--noninteractive", label_key = "settings.flatpak_flags.noninteractive" },
+    { value = "--verbose", label_key = "settings.flatpak_flags.verbose" },
+]
+
+# --- Management TUI ---
+
+[[setting]]
+key = "mng_hide_flatpak"
+type = "bool"
+label_key = "settings.mng_hide_flatpak.label"
+description_key = "settings.mng_hide_flatpak.description"
+default = false
+
+[[setting]]
+key = "mng_hide_headers"
+type = "bool"
+label_key = "settings.mng_hide_headers.label"
+description_key = "settings.mng_hide_headers.description"
+default = false
+
+[[setting]]
+key = "mng_hide_help"
+type = "bool"
+label_key = "settings.mng_hide_help.label"
+description_key = "settings.mng_hide_help.description"
+default = false
+
+[[setting]]
+key = "mng_hide_nums"
+type = "bool"
+label_key = "settings.mng_hide_nums.label"
+description_key = "settings.mng_hide_nums.description"
+default = false
+
+[[setting]]
+key = "fzf_options"
+type = "string"
+label_key = "settings.fzf_options.label"
+description_key = "settings.fzf_options.description"
+default = ""
+
+# --- Panel Appearance ---
+
+[[setting]]
+key = "default_view"
+type = "select"
+label_key = "settings.default_view.label"
+description_key = "settings.default_view.description"
+default = "extended"
+options = [
+    { value = "extended", label_key = "settings.default_view.extended" },
+    { value = "compact", label_key = "settings.default_view.compact" },
+]
+
+[[setting]]
+key = "sorting"
+type = "bool"
+label_key = "settings.sorting.label"
+description_key = "settings.sorting.description"
+default = true
+
+[[setting]]
+key = "compact_info"
+type = "select"
+label_key = "settings.compact_info.label"
+description_key = "settings.compact_info.description"
+default = "repository"
+options = [
+    { value = "repository", label_key = "settings.compact_info.repository" },
+    { value = "installReason", label_key = "settings.compact_info.install_reason" },
+    { value = "versionDiff", label_key = "settings.compact_info.version_diff" },
+]
+
+[[setting]]
+key = "extended_show_repository"
+type = "bool"
+label_key = "settings.extended_show_repository.label"
+description_key = "settings.extended_show_repository.description"
+default = true
+
+[[setting]]
+key = "extended_show_install_reason"
+type = "bool"
+label_key = "settings.extended_show_install_reason.label"
+description_key = "settings.extended_show_install_reason.description"
+default = true
+
+[[setting]]
+key = "highlight_version_diff"
+type = "bool"
+label_key = "settings.highlight_version_diff.label"
+description_key = "settings.highlight_version_diff.description"
+default = true
+
+[[setting]]
+key = "colorize_install_reason"
+type = "bool"
+label_key = "settings.colorize_install_reason.label"
+description_key = "settings.colorize_install_reason.description"
+default = true
+
+[[setting]]
+key = "db_path"
+type = "string"
+label_key = "settings.db_path.label"
+description_key = "settings.db_path.description"
+default = ""

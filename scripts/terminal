@@ -1,0 +1,98 @@
+#!/usr/bin/env bash
+
+source "$(dirname -- "$0")/utils"
+
+selection="${1:-auto}"
+shift || true
+template=""
+if [[ "$selection" == "custom" ]]; then
+    template="${1:-}"
+    shift || true
+fi
+task="${1:-upgrade}"
+shift || true
+
+declare -A termArg=(
+    ["gnome-terminal"]="--"
+    ["ptyxis"]="--"
+    ["terminator"]="-x"
+    ["wezterm"]="start --"
+)
+
+sess="ApdatifierPro"
+name="${task^}"
+[[ "$task" == "glazepkg" ]] && name="GlazePKG"
+term=""
+launch=()
+
+splitCommand() {
+    mapfile -d '' -t words < <(xargs -r printf '%s\0' <<< "$1")
+}
+
+resolveAutoTerminal() {
+    local candidates=()
+    if [[ -n "${TERMINAL:-}" ]]; then
+        candidates+=("$TERMINAL")
+    fi
+    candidates+=(kitty alacritty foot ghostty wezterm konsole gnome-terminal ptyxis terminator tilix lxterminal xterm uxterm)
+    for c in "${candidates[@]}"; do
+        if command -v "$c" >/dev/null 2>&1; then
+            echo "$c"
+            return 0
+        fi
+    done
+    return 1
+}
+
+case "$selection" in
+    ""|"auto")
+        resolved=$(resolveAutoTerminal) || { echo "No supported terminal emulator found." >&2; exit 1; }
+        term="${resolved##*/}"
+        launch=("$resolved")
+        ;;
+    "custom")
+        [[ -n "$template" ]] || { echo "Set a custom terminal command in plugin settings." >&2; exit 1; }
+        splitCommand "$template"
+        launch=("${words[@]}")
+        ;;
+    *)
+        term="${selection##*/}"
+        if ! command -v "$selection" >/dev/null 2>&1; then
+            resolved=$(resolveAutoTerminal) || { echo "Terminal '$selection' not found." >&2; exit 1; }
+            term="${resolved##*/}"
+            launch=("$resolved")
+        else
+            launch=("$selection")
+        fi
+        ;;
+esac
+
+if [[ -n "$term" ]]; then
+    if [[ "$term" == "wezterm" ]]; then
+        launch+=(start --)
+    elif [[ "$term" == "kitty" ]]; then
+        launch+=(--title "Apdatifier Pro — $name" -e)
+    elif [[ "$term" == "alacritty" ]]; then
+        launch+=(--title "Apdatifier Pro — $name" -e)
+    elif [[ "$term" == "foot" ]]; then
+        launch+=(--title "Apdatifier Pro — $name" -e)
+    else
+        arg="${termArg[$term]:--e}"
+        launch+=("$arg")
+    fi
+fi
+
+payload=("$(command -v bash)" "$scriptDir/$task" "$@")
+
+if [[ "$tmuxSession" == "true" ]] && command -v tmux >/dev/null 2>&1; then
+    if ! tmux has-session -t "=$sess" 2>/dev/null; then
+        tmux new-session -d -s "$sess" -n "$name" "${payload[@]}" || exit 1
+    elif ! tmux list-windows -t "=$sess" -F '#{window_name}' | grep -Fxq "$name"; then
+        tmux new-window -t "$sess:" -n "$name" "${payload[@]}" || exit 1
+    fi
+    payload=(tmux attach-session -t "$sess" \; select-window -t "$sess:$name")
+fi
+
+# Detach cleanly so the terminal survives Noctalia reloads on Hyprland
+setsid -f "${launch[@]}" "${payload[@]}" >/dev/null 2>&1 < /dev/null
+exit 0

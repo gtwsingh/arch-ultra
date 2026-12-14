@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+
+source "$(dirname -- "$0")/utils"
+
+gpk_bin="$(command -v gpk 2>/dev/null || true)"
+if [[ -z "$gpk_bin" ]]; then
+    for candidate in "$HOME/.local/bin/gpk" "$HOME/go/bin/gpk" "/usr/local/bin/gpk"; do
+        if [[ -x "$candidate" ]]; then
+            gpk_bin="$candidate"
+            break
+        fi
+    done
+fi
+
+if [[ -z "$gpk_bin" ]]; then
+    printError "GlazePKG (gpk) is not installed."
+    echo "Install it with: yay -S gpk-bin"
+    printClose
+    exit 1
+fi
+
+exec "$gpk_bin" "$@"
