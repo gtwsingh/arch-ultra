@@ -858,10 +858,13 @@ local function startCheckUpdates(manual)
                     stepFlatpak()
                     return
                 end
-                if res and type(res.stdout) == "string" and core.trim(res.stdout) ~= "" then
-                    local ok, parsed = pcall(noctalia.json.decode, core.trim(res.stdout))
-                    if ok and type(parsed) == "table" then
-                        archAur = parsed
+                if res and type(res.stdout) == "string" then
+                    local trimmed = core.trim(res.stdout)
+                    if trimmed ~= "" then
+                        local ok, parsed = pcall(noctalia.json.decode, trimmed)
+                        if ok and type(parsed) == "table" then
+                            archAur = parsed
+                        end
                     end
                 end
                 stepFlatpak()
@@ -980,10 +983,13 @@ local function startCheckUpdates(manual)
                         stepDnf()
                         return
                     end
-                    if quRes and type(quRes.stdout) == "string" and core.trim(quRes.stdout) ~= "" then
-                        local ok, parsed = pcall(noctalia.json.decode, core.trim(quRes.stdout))
-                        if ok and type(parsed) == "table" then
-                            archRepos = parsed
+                    if quRes and type(quRes.stdout) == "string" then
+                        local trimmed = core.trim(quRes.stdout)
+                        if trimmed ~= "" then
+                            local ok, parsed = pcall(noctalia.json.decode, trimmed)
+                            if ok and type(parsed) == "table" then
+                                archRepos = parsed
+                            end
                         end
                     end
                     stepDnf()
@@ -1012,38 +1018,41 @@ local function startCheckUpdates(manual)
                 if token ~= runToken then
                     return
                 end
-                if res and type(res.stdout) == "string" and core.trim(res.stdout) ~= "" then
-                    local ok, fetched = pcall(noctalia.json.decode, core.trim(res.stdout))
-                    if ok and type(fetched) == "table" then
-                        local prevLinks = {}
-                        for _, item in ipairs(newsList) do
-                            prevLinks[item.link] = item.removed == true
-                        end
-                        local freshArticles = {}
-                        local mergedNews = {}
-                        for _, item in ipairs(fetched) do
-                            if type(item) == "table" and item.link then
-                                if prevLinks[item.link] == nil then
-                                    table.insert(freshArticles, item)
-                                else
-                                    item.removed = prevLinks[item.link]
+                if res and type(res.stdout) == "string" then
+                    local trimmed = core.trim(res.stdout)
+                    if trimmed ~= "" then
+                        local ok, fetched = pcall(noctalia.json.decode, trimmed)
+                        if ok and type(fetched) == "table" then
+                            local prevLinks = {}
+                            for _, item in ipairs(newsList) do
+                                prevLinks[item.link] = item.removed == true
+                            end
+                            local freshArticles = {}
+                            local mergedNews = {}
+                            for _, item in ipairs(fetched) do
+                                if type(item) == "table" and item.link then
+                                    if prevLinks[item.link] == nil then
+                                        table.insert(freshArticles, item)
+                                    else
+                                        item.removed = prevLinks[item.link]
+                                    end
+                                    table.insert(mergedNews, item)
                                 end
-                                table.insert(mergedNews, item)
                             end
-                        end
 
-                        if #freshArticles > 0 and core.getBool("notify_news", true) and initialized then
-                            local bodyLines = {}
-                            for i = 1, math.min(#freshArticles, 5) do
-                                table.insert(bodyLines, string.format("%s: %s", freshArticles[i].title or "News", freshArticles[i].article or ""))
+                            if #freshArticles > 0 and core.getBool("notify_news", true) and initialized then
+                                local bodyLines = {}
+                                for i = 1, math.min(#freshArticles, 5) do
+                                    table.insert(bodyLines, string.format("%s: %s", freshArticles[i].title or "News", freshArticles[i].article or ""))
+                                end
+                                local nTitle = string.format("%d new %s", #freshArticles, #freshArticles == 1 and "article" or "articles")
+                                sendDesktopNotify("news", nTitle, table.concat(bodyLines, "\n"))
                             end
-                            local nTitle = string.format("%d new %s", #freshArticles, #freshArticles == 1 and "article" or "articles")
-                            sendDesktopNotify("news", nTitle, table.concat(bodyLines, "\n"))
-                        end
 
-                        newsList = mergedNews
-                        sortNewsInPlace()
-                        persistJson(NEWS_FILE, newsList)
+                            newsList = mergedNews
+                            sortNewsInPlace()
+                            persistJson(NEWS_FILE, newsList)
+                        end
                     end
                 end
                 if not res or res.timedOut or res.exitCode ~= 0 then
@@ -1131,10 +1140,13 @@ local function pollUpgradeStatus()
         -- Prune upgraded packages outside Luau so large installed sets never exceed CPU budget
         noctalia.runAsync({ scriptPath("utils"), "pruneUpgraded" }, function(cvRes)
             busy = false
-            if cvRes and cvRes.exitCode == 0 and type(cvRes.stdout) == "string" and core.trim(cvRes.stdout) ~= "" then
-                local ok, remaining = pcall(noctalia.json.decode, core.trim(cvRes.stdout))
-                if ok and type(remaining) == "table" then
-                    rawCache = remaining
+            if cvRes and cvRes.exitCode == 0 and type(cvRes.stdout) == "string" then
+                local trimmed = core.trim(cvRes.stdout)
+                if trimmed ~= "" then
+                    local ok, remaining = pcall(noctalia.json.decode, trimmed)
+                    if ok and type(remaining) == "table" then
+                        rawCache = remaining
+                    end
                 end
             end
             rebuildVisibleList()

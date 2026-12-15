@@ -20,7 +20,33 @@ function M.trim(s)
     if type(s) ~= "string" then
         return ""
     end
-    return (string.gsub(s, "^%s*(.-)%s*$", "%1"))
+    local len = #s
+    if len == 0 then
+        return ""
+    end
+    local i = 1
+    while i <= len do
+        local b = string.byte(s, i)
+        if b ~= 32 and b ~= 9 and b ~= 10 and b ~= 13 and b ~= 11 and b ~= 12 then
+            break
+        end
+        i += 1
+    end
+    if i > len then
+        return ""
+    end
+    local j = len
+    while j >= i do
+        local b = string.byte(s, j)
+        if b ~= 32 and b ~= 9 and b ~= 10 and b ~= 13 and b ~= 11 and b ~= 12 then
+            break
+        end
+        j -= 1
+    end
+    if i == 1 and j == len then
+        return s
+    end
+    return string.sub(s, i, j)
 end
 
 function M.splitLines(str)
@@ -28,10 +54,8 @@ function M.splitLines(str)
     if type(str) ~= "string" or str == "" then
         return out
     end
-    for line in string.gmatch(str .. "\n", "(.-)\r?\n") do
-        if line ~= "" then
-            table.insert(out, line)
-        end
+    for line in string.gmatch(str, "[^\r\n]+") do
+        table.insert(out, line)
     end
     return out
 end
