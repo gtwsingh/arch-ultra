@@ -2072,16 +2072,26 @@ renderPanel = function()
     end
 
     local tabButtons = {
-        ui.button({
-            text = "UPD",
-            glyph = "package",
-            variant = (activeTab == "updates") and "primary" or "outline",
-            controlSize = "sm",
+        -- Buttons take no fill, so a green row shades UPD; stronger when its tab is open.
+        ui.row({
+            fill = (activeTab == "updates") and "#22c55e99" or "#22c55e40",
+            border = "#22c55e",
+            borderWidth = 1,
+            radius = 6,
             flexGrow = 1,
-            onClick = function()
-                activeTab = "updates"
-                renderPanel()
-            end,
+            align = "center",
+        }, {
+            ui.button({
+                text = "UPD",
+                glyph = "package",
+                variant = "ghost",
+                controlSize = "sm",
+                flexGrow = 1,
+                onClick = function()
+                    activeTab = "updates"
+                    renderPanel()
+                end,
+            }),
         }),
         ui.button({
             text = tostring(auditCount),
@@ -2096,27 +2106,17 @@ renderPanel = function()
                 renderPanel()
             end,
         }),
-        -- Buttons take no fill, so a green row shades the LSR button.
-        ui.row({
-            fill = "#22c55e40",
-            border = "#22c55e",
-            borderWidth = 1,
-            radius = 6,
+        ui.button({
+            text = "LSR",
+            glyph = "history",
+            variant = "primary",
+            controlSize = "sm",
+            tooltip = "Limine Snapper Restore: restore a system snapshot",
             flexGrow = 1,
-            align = "center",
-        }, {
-            ui.button({
-                text = "LSR",
-                glyph = "history",
-                variant = "ghost",
-                controlSize = "sm",
-                tooltip = "Limine Snapper Restore: restore a system snapshot",
-                flexGrow = 1,
-                onClick = function()
-                    noctalia.runAsync({ "setsid", "-f", "limine-snapper-restore" })
-                    noctalia.togglePanel(core.PANEL_ID)
-                end,
-            }),
+            onClick = function()
+                noctalia.runAsync({ "setsid", "-f", "limine-snapper-restore" })
+                noctalia.togglePanel(core.PANEL_ID)
+            end,
         }),
         ui.button({
             text = unreadNews > 0 and string.format("News (%d)", unreadNews) or "News",
