@@ -2073,7 +2073,7 @@ renderPanel = function()
 
     local tabButtons = {
         ui.button({
-            text = count > 0 and string.format("Up (%d)", count) or "Up",
+            text = "UPD",
             glyph = "package",
             variant = (activeTab == "updates") and "primary" or "outline",
             controlSize = "sm",
@@ -2096,17 +2096,27 @@ renderPanel = function()
                 renderPanel()
             end,
         }),
-        ui.button({
-            text = "LSR",
-            glyph = "history",
-            variant = "outline",
-            controlSize = "sm",
-            tooltip = "Limine Snapper Restore: restore a system snapshot",
+        -- Buttons take no fill, so a green row shades the LSR button.
+        ui.row({
+            fill = "#22c55e40",
+            border = "#22c55e",
+            borderWidth = 1,
+            radius = 6,
             flexGrow = 1,
-            onClick = function()
-                noctalia.runAsync({ "setsid", "-f", "limine-snapper-restore" })
-                noctalia.togglePanel(core.PANEL_ID)
-            end,
+            align = "center",
+        }, {
+            ui.button({
+                text = "LSR",
+                glyph = "history",
+                variant = "ghost",
+                controlSize = "sm",
+                tooltip = "Limine Snapper Restore: restore a system snapshot",
+                flexGrow = 1,
+                onClick = function()
+                    noctalia.runAsync({ "setsid", "-f", "limine-snapper-restore" })
+                    noctalia.togglePanel(core.PANEL_ID)
+                end,
+            }),
         }),
         ui.button({
             text = unreadNews > 0 and string.format("News (%d)", unreadNews) or "News",
