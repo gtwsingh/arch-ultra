@@ -2089,10 +2089,23 @@ renderPanel = function()
             variant = auditTabVariant,
             controlSize = "sm",
             tooltip = "Open Arch Security Audit",
+            flexGrow = 1,
             onClick = function()
                 activeTab = "audit"
                 searchOpen = false
                 renderPanel()
+            end,
+        }),
+        ui.button({
+            text = "LSR",
+            glyph = "history",
+            variant = "outline",
+            controlSize = "sm",
+            tooltip = "Limine Snapper Restore: restore a system snapshot",
+            flexGrow = 1,
+            onClick = function()
+                noctalia.runAsync({ "setsid", "-f", "limine-snapper-restore" })
+                noctalia.togglePanel(core.PANEL_ID)
             end,
         }),
         ui.button({
@@ -2122,18 +2135,6 @@ renderPanel = function()
     }
 
     table.insert(bodyNodes, ui.row({ gap = 4, align = "center" }, tabButtons))
-
-    table.insert(bodyNodes, ui.button({
-        text = "Limine Snapper Restore",
-        glyph = "history",
-        variant = "outline",
-        controlSize = "sm",
-        tooltip = "Restore a system snapshot (limine-snapper-restore)",
-        onClick = function()
-            noctalia.runAsync({ "setsid", "-f", "limine-snapper-restore" })
-            noctalia.togglePanel(core.PANEL_ID)
-        end,
-    }))
 
     panel.render(
         ui.column({
