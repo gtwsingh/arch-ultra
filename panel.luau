@@ -1848,7 +1848,7 @@ renderPanel = function()
             glyph = "settings",
             variant = "outline",
             controlSize = "sm",
-            tooltip = "Open Apdatifier Pro settings",
+            tooltip = "Open Arch Ultra settings",
             onClick = function()
                 core.openPluginSettings()
                 panel.close()
@@ -1880,7 +1880,7 @@ renderPanel = function()
             headerIconNode,
             ui.column({ gap = 0, flexGrow = 1 }, {
                 ui.label({
-                    text = tostring(s.statusMsg or "Apdatifier Pro"),
+                    text = tostring(s.statusMsg or "Arch Ultra"),
                     fontSize = 13,
                     fontWeight = "bold",
                     color = "on_surface",

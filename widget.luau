@@ -9,21 +9,21 @@ local renderWidget
 local function buildTooltip(s)
     local lines = {}
     if not s then
-        return "Apdatifier Pro\nInitializing..."
+        return "Arch Ultra\nInitializing..."
     end
 
     if s.paused then
-        table.insert(lines, "Apdatifier Pro — Auto check paused")
+        table.insert(lines, "Arch Ultra — Auto check paused")
     elseif s.upgrading then
-        table.insert(lines, "Apdatifier Pro — Upgrade in progress...")
+        table.insert(lines, "Arch Ultra — Upgrade in progress...")
     elseif s.busy then
-        table.insert(lines, "Apdatifier Pro — " .. tostring(s.statusMsg or "Checking..."))
+        table.insert(lines, "Arch Ultra — " .. tostring(s.statusMsg or "Checking..."))
     elseif type(s.errors) == "table" and #s.errors > 0 then
-        table.insert(lines, string.format("Apdatifier Pro — %d %s occurred", #s.errors, #s.errors == 1 and "error" or "errors"))
+        table.insert(lines, string.format("Arch Ultra — %d %s occurred", #s.errors, #s.errors == 1 and "error" or "errors"))
     elseif (s.count or 0) > 0 then
-        table.insert(lines, string.format("Apdatifier Pro — %d %s pending", s.count, s.count == 1 and "update" or "updates"))
+        table.insert(lines, string.format("Arch Ultra — %d %s pending", s.count, s.count == 1 and "update" or "updates"))
     else
-        table.insert(lines, "Apdatifier Pro — System updated")
+        table.insert(lines, "Arch Ultra — System updated")
     end
 
     if (s.count or 0) > 0 and type(s.updates) == "table" then

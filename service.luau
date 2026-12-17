@@ -2,8 +2,8 @@
 
 local core = require("./lib/core.luau")
 
-local CONFIG_DIR = "~/.config/apdatifier-pro-limine"
-local CACHE_DIR = "~/.cache/apdatifier-pro-limine"
+local CONFIG_DIR = "~/.config/arch-ultra"
+local CACHE_DIR = "~/.cache/arch-ultra"
 local CONFIG_FILE = CONFIG_DIR .. "/config.conf"
 local RULES_FILE = CONFIG_DIR .. "/rules.json"
 local CACHE_FILE = CACHE_DIR .. "/updates.json"
@@ -67,7 +67,7 @@ local function resolvedDbPath()
     if custom ~= "" and not string.find(custom, " ", 1, true) then
         return custom
     end
-    return "/tmp/checkup-db-apdatifier-pro-limine"
+    return "/tmp/checkup-db-arch-ultra"
 end
 
 local function resolvedWrapper()
@@ -174,7 +174,7 @@ local function sendDesktopNotify(kind, title, body)
         noctalia.runAsync({
             "notify-send",
             "-a",
-            "Apdatifier Pro",
+            "Arch Ultra",
             "-u",
             "critical",
             "-i",
@@ -264,7 +264,7 @@ local function addError(source, code, message)
         code = errCode,
         message = msg,
     })
-    noctalia.log(string.format("apdatifier-pro [%s] (exit %d): %s", tostring(source or "error"), errCode, msg))
+    noctalia.log(string.format("arch-ultra [%s] (exit %d): %s", tostring(source or "error"), errCode, msg))
 end
 
 local function resErrorMessage(res, fallback)
@@ -290,7 +290,7 @@ local function runInTerminal(task, extraArgs)
     local termCmd = core.trim(core.getStringAllowEmpty("terminal_command", ""))
     if termSel == "custom" and termCmd == "" then
         addError("terminal", 1, "Set a custom terminal command in plugin settings.")
-        sendDesktopNotify("error", "Apdatifier Pro Error", "Set a custom terminal command in plugin settings.")
+        sendDesktopNotify("error", "Arch Ultra Error", "Set a custom terminal command in plugin settings.")
         publishState()
         return false
     end
@@ -311,7 +311,7 @@ local function runInTerminal(task, extraArgs)
             local msg = resErrorMessage(res, "Could not open terminal emulator.")
             addError("terminal", res.exitCode, msg)
             if core.getBool("notify_errors", true) then
-                sendDesktopNotify("error", "Apdatifier Pro Terminal Error", core.trim(msg))
+                sendDesktopNotify("error", "Arch Ultra Terminal Error", core.trim(msg))
             end
             publishState()
         end
@@ -541,7 +541,7 @@ local function finalizeCheck(mergedList, token)
         if #errorsList > 0 and core.getBool("notify_errors", true) then
             local parts = {}
             for _, e in ipairs(errorsList) do
-                table.insert(parts, string.format("%s: %s (exit %d)", e.type ~= "" and e.type or "apdatifier", e.message, e.code))
+                table.insert(parts, string.format("%s: %s (exit %d)", e.type ~= "" and e.type or "arch-ultra", e.message, e.code))
             end
             sendDesktopNotify(
                 "error",
@@ -1121,7 +1121,7 @@ local function pollUpgradeStatus()
     end
 
     upgradePollInFlight = true
-    noctalia.runAsync({ "pgrep", "-f", "apdatifier-pro.*upgrade" }, function(res)
+    noctalia.runAsync({ "pgrep", "-f", "arch-ultra.*upgrade" }, function(res)
         upgradePollInFlight = false
         if not upgrading then
             return
@@ -1323,7 +1323,7 @@ local function initOnce()
     noctalia.runAsync({
         "sh",
         "-c",
-        'mkdir -p "${APDATIFIER_PRO_CONFIG_DIR:-${XDG_CONFIG_HOME:-$HOME/.config}/apdatifier-pro-limine}" "${APDATIFIER_PRO_CACHE_DIR:-${XDG_CACHE_HOME:-$HOME/.cache}/apdatifier-pro-limine}"',
+        'mkdir -p "${ARCH_ULTRA_CONFIG_DIR:-${XDG_CONFIG_HOME:-$HOME/.config}/arch-ultra}" "${ARCH_ULTRA_CACHE_DIR:-${XDG_CACHE_HOME:-$HOME/.cache}/arch-ultra}"',
     }, function(_)
         local tsRaw = noctalia.readFile(TIMESTAMP_FILE)
         if type(tsRaw) == "string" then
@@ -1360,7 +1360,7 @@ local function initOnce()
             publishState()
 
             -- Check if an upgrade is already running
-            noctalia.runAsync({ "pgrep", "-f", "apdatifier-pro.*upgrade" }, function(pgRes)
+            noctalia.runAsync({ "pgrep", "-f", "arch-ultra.*upgrade" }, function(pgRes)
                 if pgRes and pgRes.exitCode == 0 and core.trim(pgRes.stdout or "") ~= "" then
                     upgrading = true
                     busy = true

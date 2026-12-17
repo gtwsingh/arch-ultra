@@ -3,11 +3,11 @@
 scriptDir="$(dirname -- "$(readlink -f -- "${BASH_SOURCE[0]}")")"
 pluginDir="$(dirname -- "$scriptDir")"
 
-configDir="${APDATIFIER_PRO_CONFIG_DIR:-${XDG_CONFIG_HOME:-$HOME/.config}/apdatifier-pro-limine}"
-cacheDir="${APDATIFIER_PRO_CACHE_DIR:-${XDG_CACHE_HOME:-$HOME/.cache}/apdatifier-pro-limine}"
+configDir="${ARCH_ULTRA_CONFIG_DIR:-${XDG_CONFIG_HOME:-$HOME/.config}/arch-ultra}"
+cacheDir="${ARCH_ULTRA_CACHE_DIR:-${XDG_CACHE_HOME:-$HOME/.cache}/arch-ultra}"
 localDir="${XDG_DATA_HOME:-$HOME/.local/share}"
 pluginsDir="$localDir/noctalia/plugins"
-tempDir="${TMPDIR:-/tmp}/apdatifier-pro-limine-$(id -u)"
+tempDir="${TMPDIR:-/tmp}/arch-ultra-$(id -u)"
 config="$configDir/config.conf"
 
 mkdir -p "$configDir" "$cacheDir" 2>/dev/null || true

@@ -8,7 +8,7 @@ run() {
     [[ -z "${2:-}" ]] && printExec "$1"
 
     if [[ "$idleInhibit" = "true" ]] && command -v systemd-inhibit >/dev/null 2>&1; then
-        systemd-inhibit --what=idle:sleep:shutdown --who="Apdatifier Pro" --why="$UPGRADE_PROGRESS" bash -c "$1"
+        systemd-inhibit --what=idle:sleep:shutdown --who="Arch Ultra" --why="$UPGRADE_PROGRESS" bash -c "$1"
     else
         eval "$1"
     fi

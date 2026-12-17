@@ -1,36 +1,51 @@
-# Apdatifier Pro — Noctalia Plugin (Hyprland / CachyOS)
+# Arch Ultra — Noctalia Plugin (Arch / CachyOS)
 
-**Apdatifier Pro** (`local/apdatifier-pro`) combines our full native Noctalia v5 port of **Apdatifier** with **Arch Audit** (`arch-audit`) in one unified, separate plugin — leaving `local/apdatifier` untouched as a safe backup.
+**Arch Ultra** (`local/arch-ultra`) is an all-in-one update hub for [Noctalia Shell](https://github.com/noctalia-dev/noctalia-shell) on Arch Linux and CachyOS. It is a native Noctalia port of [**Apdatifier**](https://github.com/exequtic/apdatifier) by **exequtic**, extended with an Arch Security Team audit tab and a Limine Snapper Restore button.
 
-## What's New in Apdatifier Pro
+## Features
 
-- **Integrated Arch Security Audit Tab**:
-  - Accessible directly via the **Audit** button positioned **between Updates and News** in the panel's bottom tab bar (`Updates | Audit | News | Rules`).
-  - The **advisory count appears ONLY on the Audit button** (`Audit (N)`), keeping your bar widget focused solely on pending system updates.
-  - Full Arch Security Team triage view: severity filter (`Critical`, `High`, `Medium`, `Low`, `Unknown`), **With fix** filter toggle, CVE listing, installed vs fixed versions, one-click link to `security.archlinux.org`, **Copy `sudo pacman -Syu`**, and direct **Upgrade** launch in terminal.
-  - Runs in its own isolated background service (`audit_service.luau`) with configurable interval, minimum severity notification threshold, ignored packages list, wake-from-sleep network protection, and automatic re-audit right after upgrades complete.
-- **Complete Isolation**:
-  - Separate plugin ID: `local/apdatifier-pro`
-  - Separate config & cache: `~/.config/apdatifier-pro` & `~/.cache/apdatifier-pro`
-  - Separate tmux session (`ApdatifierPro`) and upgrade tracker (`apdatifier-pro.*upgrade`).
+- **Update notifier**: pacman, AUR (via your AUR helper), Flatpak and firmware (`fwupd`) updates, with a bar widget showing the pending count.
+- **Upgrade in a terminal**: one-click upgrade in your terminal of choice, optionally inside a persistent `ArchUltra` tmux session, with pre/post-upgrade hooks.
+- **Mirrorlist refresh**: optional refresh before upgrading (always ask, ask when older than N days, or force), using `cachyos-rate-mirrors` or the built-in Arch mirror ranker from Apdatifier.
+- **Arch Security Audit**: an audit tab powered by [`arch-audit`](https://gitlab.com/ilpianista/arch-audit), with severity and "with fix" filters, CVE lists, installed vs fixed versions, and links to `security.archlinux.org`. It runs as its own background service.
+- **Limine Snapper Restore**: the `LSR` button launches `limine-snapper-restore` to roll the system back to a snapshot.
+- **News and rules**: an Arch news / RSS reader and a package rules manager.
+
+The panel's tab row is `UPD | Audit | LSR | News | Rules`.
+
+## Isolation
+
+Arch Ultra keeps its own identity, so it can run alongside other Apdatifier ports without sharing state:
+
+- Plugin ID: `local/arch-ultra` (bar widget `local/arch-ultra:arch-ultra`, panel `local/arch-ultra:panel`)
+- Config and cache: `~/.config/arch-ultra` and `~/.cache/arch-ultra`
+- Temporary sync database: `/tmp/checkup-db-arch-ultra`
+- tmux session: `ArchUltra`
 
 ## Install & Enable
 
-Requires `pacman`, `fakeroot`, `curl`, and `arch-audit` (`sudo pacman -S arch-audit`).
+Requires `pacman`, `fakeroot`, `curl` and `arch-audit` (`sudo pacman -S arch-audit`). The LSR button needs `limine-snapper-restore` (from CachyOS's `limine-snapper-sync`).
 
-1. Clone and run the installer (symlinks into `~/.local/share/noctalia/plugins/apdatifier-pro` and enables `local/apdatifier-pro`):
+1. Clone the repo and run the installer. It symlinks the repo into `~/.local/share/noctalia/plugins/arch-ultra` and enables `local/arch-ultra`:
    ```bash
-   gh repo clone gtwsingh/noctalia-apdatifier-pro ~/noctalia-apdatifier-pro
-   cd ~/noctalia-apdatifier-pro
+   git clone https://github.com/gtwsingh/arch-ultra.git ~/arch-ultra
+   cd ~/arch-ultra
    ./install.sh
    ```
-2. Add the bar widget `local/apdatifier-pro:apdatifier` in **Settings → Bar** (and disable the standalone `arch-audit` / `local/apdatifier` widgets whenever you're ready to switch over).
+2. Add the bar widget `local/arch-ultra:arch-ultra` in **Settings → Bar**.
 3. *(Optional)* Hyprland keybind:
    ```ini
-   bind = $mainMod, U, exec, noctalia msg panel-toggle local/apdatifier-pro:panel
+   bind = $mainMod, U, exec, noctalia msg panel-toggle local/arch-ultra:panel
    ```
 
 To pull future updates:
 ```bash
-cd ~/noctalia-apdatifier-pro && git pull
+cd ~/arch-ultra && git pull
 ```
+
+## Credits & License
+
+- [**Apdatifier**](https://github.com/exequtic/apdatifier) © 2023 exequtic, under the MIT License. Arch Ultra's update checking, upgrade, management and mirrorlist scripts derive from it.
+- [`arch-audit`](https://gitlab.com/ilpianista/arch-audit) provides the security advisory data. It is a separate tool and is not bundled here.
+
+Arch Ultra is distributed under the same MIT License. See [LICENSE.md](LICENSE.md).

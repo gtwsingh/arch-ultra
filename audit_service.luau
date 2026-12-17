@@ -1,5 +1,5 @@
 --!nonstrict
--- Arch Audit background service for Apdatifier Pro.
+-- Arch Audit background service for Arch Ultra.
 -- Runs `arch-audit --json`, enriches advisories with installed versions from
 -- pacman, caches the last good snapshot in pluginDataDir, notifies on new
 -- advisories at or above the configured severity threshold, and publishes
@@ -209,7 +209,7 @@ local function fail(message)
     retry_after = os.time() + RETRY_SECONDS
     resolve_phase()
     publish()
-    noctalia.log("apdatifier-pro audit: " .. message)
+    noctalia.log("arch-ultra audit: " .. message)
 end
 
 local function notify_new_advisories(fresh)

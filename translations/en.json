@@ -14,7 +14,7 @@
       "title": "Not audited yet"
     },
     "disabled": {
-      "body": "Enable Arch Audit in Apdatifier Pro settings to track Arch Security Team advisories.",
+      "body": "Enable Arch Audit in Arch Ultra settings to track Arch Security Team advisories.",
       "title": "Arch Audit disabled"
     },
     "missing": {
@@ -29,7 +29,7 @@
         "other": "{count} new security advisories affect {packages}."
       },
       "some_packages": "your installed packages",
-      "title": "Apdatifier Pro — Security Advisories"
+      "title": "Arch Ultra — Security Advisories"
     },
     "panel": {
       "advisory_count": {
@@ -169,7 +169,7 @@
     },
     "check_mode": {
       "label": "Check schedule mode",
-      "description": "How often Apdatifier Pro automatically checks for updates and news.",
+      "description": "How often Arch Ultra automatically checks for updates and news.",
       "manual": "Manual only",
       "interval": "Interval (minutes)",
       "daily": "Daily at fixed time",
@@ -318,7 +318,7 @@
     },
     "terminal_command": {
       "label": "Custom terminal command",
-      "description": "Used when Terminal is set to Custom (e.g., 'kitty --class apdatifier-pro -e')."
+      "description": "Used when Terminal is set to Custom (e.g., 'kitty --class arch-ultra -e')."
     },
     "wrapper": {
       "label": "AUR helper",
@@ -346,7 +346,7 @@
     },
     "tmux_session": {
       "label": "Run inside tmux session",
-      "description": "Keep Upgrade and Management windows inside a persistent 'ApdatifierPro' tmux session."
+      "description": "Keep Upgrade and Management windows inside a persistent 'ArchUltra' tmux session."
     },
     "term_font": {
       "label": "Use Nerd Font icons in terminal",
@@ -370,9 +370,9 @@
     },
     "mirror_backend": {
       "label": "Mirror ranking backend",
-      "description": "Use CachyOS's native cachyos-rate-mirrors or Apdatifier's built-in Arch mirror ranker.",
+      "description": "Use CachyOS's native cachyos-rate-mirrors or Arch Ultra's built-in Arch mirror ranker (from Apdatifier).",
       "cachyos": "cachyos-rate-mirrors (CachyOS + Arch)",
-      "arch": "Apdatifier Arch mirrorlist ranker"
+      "arch": "Built-in Arch mirrorlist ranker (from Apdatifier)"
     },
     "mirrors_age": {
       "label": "Mirrorlist age threshold (days)",
@@ -457,7 +457,7 @@
     },
     "db_path": {
       "label": "Custom pacman temp DBPath",
-      "description": "Optional override for temporary pacman sync database (defaults to /tmp/checkup-db-apdatifier-pro)."
+      "description": "Optional override for temporary pacman sync database (defaults to /tmp/checkup-db-arch-ultra)."
     }
   }
 }

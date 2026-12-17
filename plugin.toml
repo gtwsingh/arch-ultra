@@ -1,9 +1,9 @@
-id = "local/apdatifier-pro-limine"
-name = "Apdatifier Pro (Limine)"
+id = "local/arch-ultra"
+name = "Arch Ultra"
 version = "1.0.0"
 plugin_api = 43
 author = "local"
-description = "All-in-one Arch/CachyOS update notifier, Arch Security Team vulnerability auditor (arch-audit), RSS news reader, package rules manager, mirrorlist ranker, and interactive package management suite for Noctalia."
+description = "All-in-one Arch/CachyOS update notifier, Arch Security Team vulnerability auditor (arch-audit), RSS news reader, package rules manager, mirrorlist ranker, and interactive package management suite for Noctalia, with a Limine Snapper Restore button. Based on Apdatifier by exequtic (MIT)."
 dependencies = ["pacman", "fakeroot", "curl", "arch-audit"]
 
 [[service]]
@@ -15,7 +15,7 @@ id = "audit"
 entry = "audit_service.luau"
 
 [[widget]]
-id = "apdatifier"
+id = "arch-ultra"
 entry = "widget.luau"
 hover_highlight = true
 

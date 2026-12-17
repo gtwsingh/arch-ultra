@@ -19,7 +19,7 @@ declare -A termArg=(
     ["wezterm"]="start --"
 )
 
-sess="ApdatifierPro"
+sess="ArchUltra"
 name="${task^}"
 [[ "$task" == "glazepkg" ]] && name="GlazePKG"
 term=""
@@ -71,11 +71,11 @@ if [[ -n "$term" ]]; then
     if [[ "$term" == "wezterm" ]]; then
         launch+=(start --)
     elif [[ "$term" == "kitty" ]]; then
-        launch+=(--title "Apdatifier Pro — $name" -e)
+        launch+=(--title "Arch Ultra — $name" -e)
     elif [[ "$term" == "alacritty" ]]; then
-        launch+=(--title "Apdatifier Pro — $name" -e)
+        launch+=(--title "Arch Ultra — $name" -e)
     elif [[ "$term" == "foot" ]]; then
-        launch+=(--title "Apdatifier Pro — $name" -e)
+        launch+=(--title "Arch Ultra — $name" -e)
     else
         arg="${termArg[$term]:--e}"
         launch+=("$arg")
