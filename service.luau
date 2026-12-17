@@ -2,8 +2,8 @@
 
 local core = require("./lib/core.luau")
 
-local CONFIG_DIR = "~/.config/apdatifier-pro"
-local CACHE_DIR = "~/.cache/apdatifier-pro"
+local CONFIG_DIR = "~/.config/apdatifier-pro-limine"
+local CACHE_DIR = "~/.cache/apdatifier-pro-limine"
 local CONFIG_FILE = CONFIG_DIR .. "/config.conf"
 local RULES_FILE = CONFIG_DIR .. "/rules.json"
 local CACHE_FILE = CACHE_DIR .. "/updates.json"
@@ -67,7 +67,7 @@ local function resolvedDbPath()
     if custom ~= "" and not string.find(custom, " ", 1, true) then
         return custom
     end
-    return "/tmp/checkup-db-apdatifier-pro"
+    return "/tmp/checkup-db-apdatifier-pro-limine"
 end
 
 local function resolvedWrapper()
@@ -1323,7 +1323,7 @@ local function initOnce()
     noctalia.runAsync({
         "sh",
         "-c",
-        'mkdir -p "${APDATIFIER_PRO_CONFIG_DIR:-${XDG_CONFIG_HOME:-$HOME/.config}/apdatifier-pro}" "${APDATIFIER_PRO_CACHE_DIR:-${XDG_CACHE_HOME:-$HOME/.cache}/apdatifier-pro}"',
+        'mkdir -p "${APDATIFIER_PRO_CONFIG_DIR:-${XDG_CONFIG_HOME:-$HOME/.config}/apdatifier-pro-limine}" "${APDATIFIER_PRO_CACHE_DIR:-${XDG_CACHE_HOME:-$HOME/.cache}/apdatifier-pro-limine}"',
     }, function(_)
         local tsRaw = noctalia.readFile(TIMESTAMP_FILE)
         if type(tsRaw) == "string" then

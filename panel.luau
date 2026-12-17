@@ -2123,6 +2123,18 @@ renderPanel = function()
 
     table.insert(bodyNodes, ui.row({ gap = 4, align = "center" }, tabButtons))
 
+    table.insert(bodyNodes, ui.button({
+        text = "Limine Snapper Restore",
+        glyph = "history",
+        variant = "outline",
+        controlSize = "sm",
+        tooltip = "Restore a system snapshot (limine-snapper-restore)",
+        onClick = function()
+            noctalia.runAsync({ "setsid", "-f", "limine-snapper-restore" })
+            noctalia.togglePanel(core.PANEL_ID)
+        end,
+    }))
+
     panel.render(
         ui.column({
             gap = 8,

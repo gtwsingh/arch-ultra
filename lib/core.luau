@@ -2,8 +2,8 @@
 
 local M = {}
 
-M.PLUGIN_ID = "local/apdatifier-pro"
-M.PANEL_ID = "local/apdatifier-pro:panel"
+M.PLUGIN_ID = "local/apdatifier-pro-limine"
+M.PANEL_ID = "local/apdatifier-pro-limine:panel"
 M.AUDIT_STATE_KEY = "arch_audit_state"
 M.AUDIT_REQUEST_KEY = "arch_audit_request"
 M.ARCH_ICON_PATH = "assets/arch-emblem.png"
