@@ -2073,7 +2073,7 @@ renderPanel = function()
 
     local tabButtons = {
         ui.button({
-            text = count > 0 and string.format("Updates (%d)", count) or "Updates",
+            text = count > 0 and string.format("Up (%d)", count) or "Up",
             glyph = "package",
             variant = (activeTab == "updates") and "primary" or "outline",
             controlSize = "sm",
