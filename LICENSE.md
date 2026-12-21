@@ -1,6 +1,7 @@
 ## [MIT License](https://opensource.org/license/mit/)
 
-**Copyright (c) 2023 exequtic**
+**Copyright (c) 2023 exequtic**  
+**Copyright (c) 2026 Chance (gtwsingh)** (Plasma, Noctalia and Debian ports and additions)
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
